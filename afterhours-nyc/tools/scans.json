@@ -1,0 +1,285 @@
+{
+ "asphalt": {
+  "id": "tarred_gravel",
+  "name": "Tarred Gravel",
+  "authors": [
+   "Dimitrios Savva"
+  ],
+  "licence": "CC0 1.0",
+  "page": "https://polyhaven.com/a/tarred_gravel",
+  "metres": [
+   2.2,
+   2.2
+  ],
+  "files": {
+   "albedo": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/tarred_gravel/tarred_gravel_diff_1k.jpg",
+    "md5": "d7b12ce931d0d7b7ecafffbf0a2d0574"
+   },
+   "normal": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/tarred_gravel/tarred_gravel_nor_gl_1k.jpg",
+    "md5": "4c2c48978cef51d2fd336f15391d1ead"
+   },
+   "rough": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/tarred_gravel/tarred_gravel_rough_1k.jpg",
+    "md5": "7767bd0874cf291f3e00364897287e82"
+   },
+   "ao": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/tarred_gravel/tarred_gravel_ao_1k.jpg",
+    "md5": "2be2a8b0844f6c0370d5fe37896dc6e0"
+   },
+   "height": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/tarred_gravel/tarred_gravel_disp_1k.jpg",
+    "md5": "5389527c682417b4f5871befd1ee4ace"
+   }
+  }
+ },
+ "concrete": {
+  "id": "gravel_concrete",
+  "name": "Gravel Concrete",
+  "authors": [
+   "Charlotte Baglioni",
+   "Dario Barresi"
+  ],
+  "licence": "CC0 1.0",
+  "page": "https://polyhaven.com/a/gravel_concrete",
+  "metres": [
+   2.12,
+   2.12
+  ],
+  "files": {
+   "albedo": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravel_concrete/gravel_concrete_diff_1k.jpg",
+    "md5": "7e1e9f8c2807cf6bee5ae88b74316e55"
+   },
+   "normal": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravel_concrete/gravel_concrete_nor_gl_1k.jpg",
+    "md5": "bdcbb51da0852c05d028014196c1e0ed"
+   },
+   "rough": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravel_concrete/gravel_concrete_rough_1k.jpg",
+    "md5": "373fa1f573e4fb15fa3aa9d9b3709864"
+   },
+   "ao": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravel_concrete/gravel_concrete_ao_1k.jpg",
+    "md5": "91af713ff0f06cb322f1af3b40951e6b"
+   },
+   "height": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravel_concrete/gravel_concrete_disp_1k.jpg",
+    "md5": "9f7b46546576cad935dc955e0ba89e60"
+   }
+  }
+ },
+ "grass": {
+  "id": "leafy_grass",
+  "name": "Leafy Grass",
+  "authors": [
+   "Charlotte Baglioni"
+  ],
+  "licence": "CC0 1.0",
+  "page": "https://polyhaven.com/a/leafy_grass",
+  "metres": [
+   2.0,
+   2.0
+  ],
+  "files": {
+   "albedo": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leafy_grass/leafy_grass_diff_1k.jpg",
+    "md5": "0dbc071e91d6905edfcfbe8eb785a1ab"
+   },
+   "normal": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leafy_grass/leafy_grass_nor_gl_1k.jpg",
+    "md5": "8279e096e204ea326d57a318869f99df"
+   },
+   "rough": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leafy_grass/leafy_grass_rough_1k.jpg",
+    "md5": "05f6bb1383e12b327727d313c5899cf2"
+   },
+   "ao": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leafy_grass/leafy_grass_ao_1k.jpg",
+    "md5": "c9d0077eefe28c5b18cf2fe78e945abb"
+   },
+   "height": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leafy_grass/leafy_grass_disp_1k.jpg",
+    "md5": "df6cb89fb7072d00f2de804bf9e4584d"
+   }
+  }
+ },
+ "brick": {
+  "id": "red_brick",
+  "name": "Red Brick",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "licence": "CC0 1.0",
+  "page": "https://polyhaven.com/a/red_brick",
+  "metres": [
+   1.4,
+   1.4
+  ],
+  "files": {
+   "albedo": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick/red_brick_diff_1k.jpg",
+    "md5": "269e69449755abd1ede473e634b670e7"
+   },
+   "normal": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick/red_brick_nor_gl_1k.jpg",
+    "md5": "3a49f27fb909b2db794f60bf1ce6659f"
+   },
+   "rough": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick/red_brick_rough_1k.jpg",
+    "md5": "7ffbf7a7d2e0cff0a9c5f8848f9fada2"
+   },
+   "ao": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick/red_brick_ao_1k.jpg",
+    "md5": "bd029dea6dbd513dc165eb2502fb4816"
+   },
+   "height": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick/red_brick_disp_1k.jpg",
+    "md5": "e4fd91074fd09f92529b28cfad60468b"
+   }
+  }
+ },
+ "metal": {
+  "id": "corrugated_iron_02",
+  "name": "Corrugated Iron 02",
+  "authors": [
+   "Jenelle van Heerden",
+   "Sergej Majboroda"
+  ],
+  "licence": "CC0 1.0",
+  "page": "https://polyhaven.com/a/corrugated_iron_02",
+  "metres": [
+   2.7,
+   2.7
+  ],
+  "files": {
+   "albedo": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/corrugated_iron_02/corrugated_iron_02_diff_1k.jpg",
+    "md5": "0437ba7acc3a60e9a00245580ae7e10b"
+   },
+   "normal": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/corrugated_iron_02/corrugated_iron_02_nor_gl_1k.jpg",
+    "md5": "e3a9b41f29a5dee9f0835bddb440efbd"
+   },
+   "rough": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/corrugated_iron_02/corrugated_iron_02_rough_1k.jpg",
+    "md5": "b9805d0c5bb683b03ba14c0b4217e2a4"
+   },
+   "ao": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/corrugated_iron_02/corrugated_iron_02_ao_1k.jpg",
+    "md5": "df0dde1c9cf5ededa10a17433f3ea397"
+   },
+   "height": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/corrugated_iron_02/corrugated_iron_02_disp_1k.jpg",
+    "md5": "660d5066ca459d33be41d572098c358d"
+   }
+  }
+ },
+ "bark": {
+  "id": "bark_willow_02",
+  "name": "Bark Willow 02",
+  "authors": [
+   "Charlotte Baglioni"
+  ],
+  "licence": "CC0 1.0",
+  "page": "https://polyhaven.com/a/bark_willow_02",
+  "metres": [
+   2.15,
+   2.15
+  ],
+  "files": {
+   "albedo": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_willow_02/bark_willow_02_diff_1k.jpg",
+    "md5": "384e25dd87b6b606458c9aa5f84735aa"
+   },
+   "normal": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_willow_02/bark_willow_02_nor_gl_1k.jpg",
+    "md5": "eb381e522a4053d6ca4ce7e31c77dcd3"
+   },
+   "rough": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_willow_02/bark_willow_02_rough_1k.jpg",
+    "md5": "ab7b9a693d9edcfeaa606b7219c64193"
+   },
+   "ao": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_willow_02/bark_willow_02_ao_1k.jpg",
+    "md5": "1ecca1731bf27a555eb5c21339ab16ce"
+   },
+   "height": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_willow_02/bark_willow_02_disp_1k.jpg",
+    "md5": "d8b735debbddcc66608265bdeb090e9d"
+   }
+  }
+ },
+ "wood": {
+  "id": "old_planks_02",
+  "name": "Old Planks 02",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "licence": "CC0 1.0",
+  "page": "https://polyhaven.com/a/old_planks_02",
+  "metres": [
+   2.0,
+   2.0
+  ],
+  "files": {
+   "albedo": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/old_planks_02/old_planks_02_diff_1k.jpg",
+    "md5": "c3f0cbe96566c8c0001e325475065fd4"
+   },
+   "normal": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/old_planks_02/old_planks_02_nor_gl_1k.jpg",
+    "md5": "1b410991d4a8c427fd7141a2f2ee2283"
+   },
+   "rough": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/old_planks_02/old_planks_02_rough_1k.jpg",
+    "md5": "c60d656648e02a16558fcf709ca6a38f"
+   },
+   "ao": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/old_planks_02/old_planks_02_ao_1k.jpg",
+    "md5": "8939b255f1e2ce8caaa1483447bc1042"
+   },
+   "height": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/old_planks_02/old_planks_02_disp_1k.jpg",
+    "md5": "71b9d6cb09d35a117ed217c7a79f7118"
+   }
+  }
+ },
+ "litter": {
+  "id": "leaves_forest_ground",
+  "name": "Leaves Forest Ground",
+  "authors": [
+   "Dario Barresi",
+   "Dimitrios Savva"
+  ],
+  "licence": "CC0 1.0",
+  "page": "https://polyhaven.com/a/leaves_forest_ground",
+  "metres": [
+   1.26,
+   1.26
+  ],
+  "files": {
+   "albedo": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leaves_forest_ground/leaves_forest_ground_diff_1k.jpg",
+    "md5": "6e9cd579b50046182663e3ab33681fc8"
+   },
+   "normal": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leaves_forest_ground/leaves_forest_ground_nor_gl_1k.jpg",
+    "md5": "68622609f38cc517f66c91288a009e71"
+   },
+   "rough": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leaves_forest_ground/leaves_forest_ground_rough_1k.jpg",
+    "md5": "26fb788bdf3f082313a09e80305af458"
+   },
+   "ao": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leaves_forest_ground/leaves_forest_ground_ao_1k.jpg",
+    "md5": "a34bc8b0b3a4921aad01bea07f29bd93"
+   },
+   "height": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leaves_forest_ground/leaves_forest_ground_disp_1k.jpg",
+    "md5": "994c20c10b2a1d0bcec748fe392f63dc"
+   }
+  }
+ }
+}

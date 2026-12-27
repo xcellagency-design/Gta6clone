@@ -17,7 +17,7 @@ void fragment() {
 	if (a.y > a.x && a.y > a.z) { uv = lp.xz; tu = ax; tv = -az; }
 	else if (a.x > a.z) { uv = vec2(lp.z, -lp.y); tu = az; tv = ay; }
 	else { uv = vec2(lp.x, -lp.y); tu = ax; tv = ay; }
-	vec2 g = uv / tile + rnd * 5.0; Surf s; vec3 p = vec3(g, float(layer)); vec2 dx = dFdx(lp.xz + lp.y) / tile; vec2 dy = dFdy(lp.xz + lp.y) / tile; // continuous derivatives: no seam where the projection switches
+	vec2 st = pbr_scale[layer] / tile * (layer == BRICK ? vec2(1.0, 1.5) : vec2(1.0)); vec2 g = uv * st + rnd * 5.0; Surf s; vec3 p = vec3(g, float(layer)); vec2 dx = dFdx(lp.xz + lp.y) * st; vec2 dy = dFdy(lp.xz + lp.y) * st; // continuous derivatives: no seam where the projection switches
 	vec3 o = textureGrad(pbr_orh, p, dx, dy).rgb; vec3 alb = textureGrad(pbr_albedo, p, dx, dy).rgb / pbr_mean[layer]; vec3 n = textureGrad(pbr_normal, p, dx, dy).xyz * 2.0 - 1.0; float grime = texture(noise_tex, (uv + rnd) / 1.9).r;
 	ALBEDO = tint * mix(vec3(1.0), alb, contrast) * (0.72 + 0.5 * grime) * (1.0 - 0.35 * wetness); ROUGHNESS = mix(roughness < 0.0 ? o.g : roughness, 0.35, wetness * 0.6); METALLIC = metallic; AO = o.r; AO_LIGHT_AFFECT = 0.3;
 	NORMAL = normalize(NORMAL + (normalize(tu) * n.x + normalize(tv) * n.y) * relief);

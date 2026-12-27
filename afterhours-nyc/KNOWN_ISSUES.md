@@ -16,7 +16,7 @@
 - In tests an AI in the player's seat won both races from last place, so rivals may be too easy.
 
 **Presentation**
-- Every texture is synthesised by script. They are detailed but not photo scans.
+- Siding, stucco, roof shingle and flat-roof textures are synthesised: no free scan of the Long Island kinds was found on Poly Haven or ambientCG. The other eight surfaces are photo scans.
 - Clouds are drawn at half resolution and show a faint grain at their edges.
 - Grass ends 20 m from the camera at medium quality, 34 m at high; low quality has none.
 - The new visuals cost more GPU time than 0.1.0 and **nobody has measured how much**. Use Settings, Quality, Low if it runs slowly.

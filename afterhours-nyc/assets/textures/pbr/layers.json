@@ -5,8 +5,12 @@
    0.0916,
    0.0926
   ],
-  "rough": 0.896,
-  "source": "procedural"
+  "rough": 0.885,
+  "scale": [
+   0.6136,
+   0.6136
+  ],
+  "source": "polyhaven.com/a/tarred_gravel"
  },
  "concrete": {
   "mean": [
@@ -14,8 +18,12 @@
    0.316,
    0.2931
   ],
-  "rough": 0.86,
-  "source": "procedural"
+  "rough": 0.83,
+  "scale": [
+   0.7075,
+   0.7075
+  ],
+  "source": "polyhaven.com/a/gravel_concrete"
  },
  "grass": {
   "mean": [
@@ -23,8 +31,12 @@
    0.0704,
    0.0144
   ],
-  "rough": 0.875,
-  "source": "procedural"
+  "rough": 0.818,
+  "scale": [
+   0.8,
+   0.8
+  ],
+  "source": "polyhaven.com/a/leafy_grass"
  },
  "brick": {
   "mean": [
@@ -32,8 +44,12 @@
    0.1476,
    0.109
   ],
-  "rough": 0.85,
-  "source": "procedural"
+  "rough": 0.872,
+  "scale": [
+   0.6857,
+   0.4571
+  ],
+  "source": "polyhaven.com/a/red_brick"
  },
  "siding": {
   "mean": [
@@ -42,6 +58,10 @@
    0.5985
   ],
   "rough": 0.58,
+  "scale": [
+   1,
+   1
+  ],
   "source": "procedural"
  },
  "stucco": {
@@ -51,6 +71,10 @@
    0.5
   ],
   "rough": 0.93,
+  "scale": [
+   1,
+   1
+  ],
   "source": "procedural"
  },
  "shingle": {
@@ -60,6 +84,10 @@
    0.0927
   ],
   "rough": 0.96,
+  "scale": [
+   1,
+   1
+  ],
   "source": "procedural"
  },
  "metal": {
@@ -68,8 +96,12 @@
    0.4103,
    0.4133
   ],
-  "rough": 0.479,
-  "source": "procedural"
+  "rough": 0.492,
+  "scale": [
+   1.1111,
+   0.8889
+  ],
+  "source": "polyhaven.com/a/corrugated_iron_02"
  },
  "bark": {
   "mean": [
@@ -77,8 +109,12 @@
    0.0822,
    0.0671
   ],
-  "rough": 0.939,
-  "source": "procedural"
+  "rough": 0.865,
+  "scale": [
+   0.4186,
+   0.4186
+  ],
+  "source": "polyhaven.com/a/bark_willow_02"
  },
  "wood": {
   "mean": [
@@ -86,8 +122,12 @@
    0.1344,
    0.0878
   ],
-  "rough": 0.84,
-  "source": "procedural"
+  "rough": 0.79,
+  "scale": [
+   0.5,
+   0.5
+  ],
+  "source": "polyhaven.com/a/old_planks_02"
  },
  "litter": {
   "mean": [
@@ -95,8 +135,12 @@
    0.0186,
    0.0053
   ],
-  "rough": 0.92,
-  "source": "procedural"
+  "rough": 0.858,
+  "scale": [
+   0.873,
+   0.873
+  ],
+  "source": "polyhaven.com/a/leaves_forest_ground"
  },
  "membrane": {
   "mean": [
@@ -105,6 +149,10 @@
    0.2245
   ],
   "rough": 0.902,
+  "scale": [
+   1,
+   1
+  ],
   "source": "procedural"
  }
 }

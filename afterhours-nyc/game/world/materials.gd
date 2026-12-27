@@ -18,11 +18,12 @@ static func _shader(file: String, params := {}) -> ShaderMaterial:
 
 ## Shader material that samples the PBR texture arrays.
 static var _means := PackedVector3Array()
+static var _scales := PackedVector2Array()
 static func pbr(file: String, params := {}) -> ShaderMaterial:
 	if _means.is_empty():
 		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(TEX + "pbr/layers.json"))
-		for n in LAYERS: var m: Array = d[n].mean; _means.append(Vector3(m[0], m[1], m[2]))
-	var p := {"pbr_albedo": load(TEX + "pbr/albedo.jpg"), "pbr_normal": load(TEX + "pbr/normal.jpg"), "pbr_orh": load(TEX + "pbr/orh.jpg"), "pbr_mean": _means, "noise_tex": tex("noise")}
+		for n in LAYERS: var m: Array = d[n].mean; _means.append(Vector3(m[0], m[1], m[2])); _scales.append(Vector2(d[n].scale[0], d[n].scale[1]))
+	var p := {"pbr_albedo": load(TEX + "pbr/albedo.jpg"), "pbr_normal": load(TEX + "pbr/normal.jpg"), "pbr_orh": load(TEX + "pbr/orh.jpg"), "pbr_mean": _means, "pbr_scale": _scales, "noise_tex": tex("noise")}
 	p.merge(params); return _shader(file, p)
 
 ## `tint` is a linear colour. It goes in as a Vector3: the engine converts a Color from sRGB.
@@ -62,7 +63,7 @@ static func _make(n: String, far: bool) -> Material:
 		"red_l": return _shader("signal", {"lamp": 0, "color": Color(1.0, 0.09, 0.05)})
 		"amber_l": return _shader("signal", {"lamp": 1, "color": Color(1.0, 0.55, 0.05)})
 		"green_l": return _shader("signal", {"lamp": 2, "color": Color(0.05, 1.0, 0.55)})
-		"galv": return surface("metal", Color(0.27, 0.28, 0.29), 0.9, {"metallic": 0.6, "relief": 0.0})
+		"galv": return surface("concrete", Color(0.27, 0.28, 0.29), 0.9, {"metallic": 0.6, "relief": 0.0, "contrast": 0.35, "roughness": 0.48})
 		"wood": return surface("wood", Color(0.135, 0.105, 0.08), 0.5, {"relief": 1.0})
 		"black": return _std(Color(0.022, 0.022, 0.024), 0.85)
 		"yellow": return _std(Color(0.55, 0.38, 0.04), 0.5)
@@ -75,7 +76,7 @@ static func _make(n: String, far: bool) -> Material:
 		"concrete": return surface("concrete", Color(0.30, 0.29, 0.27), 1.5)
 		"brick": return surface("brick", Color(0.17, 0.085, 0.06), 0.96)
 		"painted": return surface("wood", Color(0.50, 0.49, 0.46), 1.0, {"relief": 0.5, "contrast": 0.35, "roughness": 0.6})
-		"iron": return surface("metal", Color(0.055, 0.050, 0.046), 0.7, {"metallic": 0.6, "relief": 0.0, "roughness": 0.55})
+		"iron": return surface("concrete", Color(0.055, 0.050, 0.046), 0.7, {"metallic": 0.6, "relief": 0.0, "contrast": 0.5, "roughness": 0.55})
 		"unit": return surface("stucco", Color(0.42, 0.42, 0.40), 1.2, {"relief": 0.0, "contrast": 0.5, "roughness": 0.5})
 		"gutter": return _std(Color(0.60, 0.60, 0.58), 0.5)
 		"clay": return surface("concrete", Color(0.30, 0.12, 0.065), 0.6)

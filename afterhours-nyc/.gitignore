@@ -4,5 +4,6 @@ builds/*
 __pycache__/
 *.pyc
 .venv/
+.cache/
 android/
 /addons/.tmp/

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 - 2026-12-27: photo-scanned surfaces
+- **Photo scans:** asphalt, concrete, grass, brick, corrugated metal, bark, wood and fallen leaves come from Poly Haven scans (CC0), tiled at their true size.
+- `tools/fetch_scans.py` downloads the pinned scans and checks their MD5.
+
 ## 0.2.0 - 2026-12-27: visual overhaul
 - **Materials:** a 12-layer PBR texture library (colour, normal, occlusion, roughness, height) replaces flat colours on roads, walls, roofs, props and trees. Road parallax at high quality.
 - **Buildings:** recessed windows with rooms behind the glass, stocked shop interiors, shutters, garage doors, weathering. About 12 kinds of instanced parts: steps, porches, chimneys, gutters, fences, awnings, rooftop units, bins, shrubs, drains, manholes.

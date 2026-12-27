@@ -4,8 +4,9 @@ ORH (occlusion, roughness, height) maps, stacked as layers of one texture array 
 
   python tools/make_pbr.py [--scans DIR]
 
-Without --scans every layer is synthesised here. With it, a layer is taken from DIR/<layer>/{albedo,
-normal,rough,ao,height}.(jpg|png) when present (see tools/fetch_scans.py), so both share one path.
+Without --scans every layer is synthesised here. With it (python tools/fetch_scans.py, then
+--scans .cache/scans; this is how the committed arrays are made), the eight layers pinned in
+tools/scans.json come from CC0 photo scans. Siding, stucco, shingle and membrane stay synthesised.
 Layer order is shared with game/shaders/pbr.gdshaderinc: change both together."""
 import argparse, json
 from pathlib import Path
@@ -73,21 +74,23 @@ def litter():  # soil under trees and in planting beds
 def membrane():  # flat roofs, 2 m
     a = band(2, 30, 111, -1.1); g = band(150, 511, 112); s = ss(5, 2, np.abs(X-N/2)); return np.ones((N, N, 3))*[.24, .235, .225]*(1+.16*a+.10*g-.3*s)[..., None], g*.8+s*3+a, .92-.1*ss(.4, 1.5, a), .8, 1.0
 
-def scan(d, name):
-    get = lambda n: next((p for e in ("jpg", "png") for p in [d/name/f"{n}.{e}"] if p.exists()), None)
-    if not (get("albedo") and get("normal")): return None
-    im = lambda n, m: np.asarray(Image.open(get(n)).convert(m).resize((N, N), Image.LANCZOS), float)/255
-    n = im("normal", "RGB")*2-1; n /= np.linalg.norm(n, axis=-1, keepdims=True); h = im("height", "L") if get("height") else np.full((N, N), .5); return im("albedo", "RGB")**2.2, n, im("ao", "L") if get("ao") else np.ones((N, N)), im("rough", "L") if get("rough") else np.full((N, N), .85), h
+# metres one texture repeat covers where the shaders use it; a scan is repeated at its own true size instead
+USED = {"asphalt": (1.35, 1.35), "concrete": (1.5, 1.5), "grass": (1.6, 1.6), "brick": (.96, .64), "metal": (3.0, 2.4), "bark": (.9, .9), "wood": (1, 1), "litter": (1.1, 1.1)}
+
+def scan(d, name, proc):
+    """A photo scan, graded to the average colour, roughness and relief this surface is tuned for."""
+    c0, nr0, r0 = proc; im = lambda n, m: np.asarray(Image.open(d/name/f"{n}.jpg").convert(m).resize((N, N), Image.LANCZOS), float)/255
+    c = im("albedo", "RGB")**2.2; m = c.reshape(-1, 3).mean(0); c = c*(c0.reshape(-1, 3).mean(0)/m)
+    n = im("normal", "RGB")*2-1; slope = lambda q: np.sqrt((q[..., :2]**2).mean()); n[..., :2] *= np.clip(slope(nr0)/slope(n), .6, 2.2); n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    r = im("rough", "L"); r = np.clip(r+.7*(r0.mean()-r.mean()), .05, 1); h = im("height", "L"); lo, hi = np.percentile(h, [.5, 99.5]); return c, n, im("ao", "L"), r, np.clip((h-lo)/max(hi-lo, 1e-3), 0, 1)
 
 def library(scans):
-    u8 = lambda x: (np.clip(x, 0, 1)*255+.5).astype(np.uint8); A, B, C, meta = [], [], [], {}
+    u8 = lambda x: (np.clip(x, 0, 1)*255+.5).astype(np.uint8); A, B, C, meta = [], [], [], {}; pins = json.loads(Path(__file__).with_name("scans.json").read_text()) if scans else {}
     for n in LAYERS:
-        s = scan(Path(scans), n) if scans else None
-        if s: c, nr, a, r, h = s; src = "scan"
-        else:
-            c, h, r, aos, ns = globals()[n](); nr = normal(h, ns); a = ao(h, .55*aos); lo, hi = np.percentile(h, [.5, 99.5]); h = np.clip((h-lo)/(hi-lo), 0, 1); src = "procedural"
-        lum = float((np.clip(c, 0, 1)@[.2126, .7152, .0722]).mean()); mean = [float(v) for v in np.clip(c, 0, 1).reshape(-1, 3).mean(0)]; meta[n] = {"mean": [round(v, 4) for v in mean], "rough": round(float(r.mean()), 3), "source": src}
-        A.append(u8(np.clip(c, 0, 1)**(1/2.2))); B.append(u8(nr*.5+.5)); C.append(u8(np.dstack([a, r, h]))); print(f"{n:9s} {src:10s} luminance {lum:.3f} rough {r.mean():.2f}", flush=True)
+        c, h, r, aos, ns = globals()[n](); nr = normal(h, ns); a = ao(h, .55*aos); lo, hi = np.percentile(h, [.5, 99.5]); h = np.clip((h-lo)/(hi-lo), 0, 1); src, scale = "procedural", [1, 1]
+        if n in pins: c, nr, a, r, h = scan(Path(scans), n, (np.clip(c, 0, 1), nr, np.broadcast_to(r, (N, N)))); src = "polyhaven.com/a/"+pins[n]["id"]; scale = [round(u/m, 4) for u, m in zip(USED[n], pins[n]["metres"])]
+        c = np.clip(c, 0, 1); mean = c.reshape(-1, 3).mean(0); meta[n] = {"mean": [round(float(v), 4) for v in mean], "rough": round(float(r.mean()), 3), "scale": scale, "source": src}
+        A.append(u8(c**(1/2.2))); B.append(u8(nr*.5+.5)); C.append(u8(np.dstack([a, np.broadcast_to(r, (N, N)), h]))); print(f"{n:9s} {src:40s} mean {mean.round(3)} rough {r.mean():.2f}", flush=True)
     for nm, L, q in (("albedo", A, 93), ("normal", B, 90), ("orh", C, 88)): Image.fromarray(np.vstack(L)).save(O/f"{nm}.jpg", quality=q, subsampling=0)
     (O/"layers.json").write_text(json.dumps(meta, indent=1)+"\n")
 

@@ -8,7 +8,8 @@ Every asset is original output of a script here unless noted. No AI image, model
 | `assets/vehicles/street_*.glb` | same | Project | Placeholder parked cars |
 | `assets/props/*.glb` | `tools/blender/build_props.py` | Project | Prototype |
 | `assets/textures/*.png` | `tools/make_textures.py` | Project | Shop names invented |
-| `assets/textures/pbr/*` | `tools/make_pbr.py`, `tools/make_car_maps.py` | Project | Procedural; no photographs |
+| `assets/textures/pbr/{albedo,normal,orh}.jpg` | `tools/fetch_scans.py`, `tools/make_pbr.py` | 8 layers Poly Haven, CC0; 4 layers project | Scan ids, authors and MD5 in `tools/scans.json` |
+| `assets/textures/pbr/*.png` | `tools/make_pbr.py`, `tools/make_car_maps.py` | Project | Procedural |
 | `assets/audio/*.wav` | `tools/make_audio.py` | Project | Placeholder; synthesised, not yet heard |
 | `assets/fonts/BarlowCondensed-*` | The Barlow Project Authors | SIL OFL 1.1 | Final |
 | `data/geo/valley_stream/source` | Overture 2026-12-16.0, USGS 3DEP; see `provenance.json` | ODbL; public domain | Source extract |
