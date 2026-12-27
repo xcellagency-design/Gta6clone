@@ -1,0 +1,54 @@
+{
+ "id": "central_run",
+ "order": 1,
+ "name": "Central Run",
+ "area": "valley_stream",
+ "type": "sprint",
+ "route": [
+  [
+   -520,
+   -640
+  ],
+  [
+   -440,
+   -140
+  ],
+  [
+   0,
+   30
+  ],
+  [
+   420,
+   190
+  ],
+  [
+   690,
+   -560
+  ]
+ ],
+ "opponents": [
+  [
+   "Mara",
+   0.86,
+   "harbor"
+  ],
+  [
+   "Teo",
+   0.82,
+   "bone"
+  ],
+  [
+   "Ines",
+   0.78,
+   "moss"
+  ]
+ ],
+ "prize": [
+  1500,
+  800,
+  400
+ ],
+ "blurb": "North Central to Merrick, then flat out up Rockaway Parkway.",
+ "sky": "after_rain",
+ "schema": 1
+}

@@ -43,12 +43,13 @@ r = root("bench"); [box_part("s", (0, .45, -.18+i*.12), (1.7, .04, .10), "bench"
 r = root("bus_stop"); [box_part("p", (x, 1.25, z), (.07, 2.5, .07), "galv", r, 0) for x in (-1.9, 1.9) for z in (-.65, .65)]; box_part("r", (0, 2.55, 0), (4.1, .10, 1.6), "galv", r, .02); box_part("g", (0, 1.3, -.65), (3.7, 1.9, .02), "glass", r, 0); box_part("b", (0, .48, -.35), (2.4, .05, .36), "bench", r, 0); box_part("l", (0, 2.48, 0), (3.4, .02, .12), "lamp", r, 0); finish(r, "bus_stop")
 # trees: crossed leaf cards with outward normals, uv into assets/textures/leaves.png
 rg = np.random.default_rng(21)
-for k, (h, rx, ry, cards) in enumerate(((8.5, 2.6, 2.6, 64), (11, 3.3, 3.6, 84), (7, 2.1, 2.5, 52), (9.5, 1.7, 3.9, 60))):
+for k, (h, rx, ry, cards) in enumerate(((8.5, 2.9, 2.8, 120), (11, 3.7, 3.8, 160), (7, 2.4, 2.5, 100), (9.5, 1.9, 3.9, 120))):
     r = root(f"tree{k}"); cy = h-ry*.95; tube("t", [(0, -.2, 0), (.05, h*.25, .03), (-.05, h*.55, 0), (0, cy+ry*.4, 0)], [.17+.02*k, .13, .09, .03], "bark", r, 7)
     for i in range(6): a = i*1.05+k; s = cy-ry*.5+.25*i; tube("br", [(0, s, 0), (math.cos(a)*rx*.45, s+.9, math.sin(a)*rx*.45), (math.cos(a)*rx*.75, s+1.6, math.sin(a)*rx*.75)], [.05, .035, .012], "bark", r, 4)
     V.merged(r, "trunk"); v, f, uv, nr = [], [], [], []
+    clumps = [(np.array([0, cy, 0]), .62)]+[(np.array([math.cos(a)*rx*.52, cy+(rg.random()-.5)*ry*1.15, math.sin(a)*rx*.52]), .36+.16*rg.random()) for a in np.linspace(0, 6.28, 7, endpoint=False)+rg.random()]
     for i in range(cards):
-        d = rg.normal(size=3); d /= np.linalg.norm(d); q = rg.random()**.45; c = np.array([d[0]*rx*q, cy+d[1]*ry*q, d[2]*rx*q]); s = 1.05+.55*rg.random(); e = rg.normal(size=3); e /= np.linalg.norm(e); a = np.cross(d, e); a /= np.linalg.norm(a); b = np.cross(d+.5*e, a); b /= np.linalg.norm(b); j = len(v); v += [tuple(c+s*(-a-b)), tuple(c+s*(a-b)), tuple(c+s*(a+b)), tuple(c+s*(-a+b))]; f.append((j, j+1, j+2, j+3))
+        cc, cr = clumps[i % len(clumps)]; d = rg.normal(size=3); d /= np.linalg.norm(d); q = .45+.55*rg.random()**.5; c = cc+np.array([d[0]*rx*q, d[1]*ry*q, d[2]*rx*q])*cr; s = .62+.42*rg.random(); e = rg.normal(size=3); e /= np.linalg.norm(e); a = np.cross(d, e); a /= np.linalg.norm(a); b = np.cross(d+.5*e, a); b /= np.linalg.norm(b); j = len(v); v += [tuple(c+s*(-a-b)), tuple(c+s*(a-b)), tuple(c+s*(a+b)), tuple(c+s*(-a+b))]; f.append((j, j+1, j+2, j+3))
         o_ = (i % 2)*.5; uv += [(o_, 0), (o_+.5, 0), (o_+.5, 1), (o_, 1)]
         for x in range(4): n = np.array(v[j+x])-(0, cy-ry*.4, 0); n /= np.linalg.norm(n); nr.append((n[0], -n[2], n[1]))
     me = bpy.data.meshes.new("leaf"); me.from_pydata([(x, -z, y) for x, y, z in v], [], f); me.materials.append(bpy.data.materials["leaf"]); u = me.uv_layers.new(); [setattr(u.data[i], "uv", uv[i]) for i in range(len(uv))]; me.polygons.foreach_set("use_smooth", [True]*len(f)); me.normals_split_custom_set_from_vertices(nr); o = bpy.data.objects.new("leaf", me); bpy.context.collection.objects.link(o); o.parent = r; export(r, OUT/f"tree{k}.glb")

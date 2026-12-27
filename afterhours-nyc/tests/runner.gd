@@ -7,7 +7,10 @@ const SUITES := {"unit": "res://tests/test_unit.gd", "vehicle": "res://tests/tes
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	var suite: String = args[0] if args.size() else "unit"
-	var s: TestSuite = load(SUITES[suite]).new()
+	var script: GDScript = load(SUITES[suite]) if SUITES.has(suite) else null
+	if script == null or not script.can_instantiate():  # otherwise the empty scene idles until a timeout
+		print("[%s] FAIL suite did not load" % suite); get_tree().quit(101); return
+	var s: TestSuite = script.new()
 	s.args = args.slice(1)
 	add_child(s)
 	await get_tree().physics_frame

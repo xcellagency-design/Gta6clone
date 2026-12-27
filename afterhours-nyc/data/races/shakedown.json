@@ -1,0 +1,45 @@
+{
+ "id": "shakedown",
+ "order": 0,
+ "name": "Shakedown",
+ "area": "proving_ground",
+ "type": "circuit",
+ "laps": 2,
+ "route": [
+  [
+   -350,
+   0
+  ],
+  [
+   420,
+   0
+  ],
+  [
+   700,
+   0
+  ],
+  [
+   700,
+   250
+  ],
+  [
+   0,
+   250
+  ],
+  [
+   -350,
+   250
+  ],
+  [
+   -700,
+   250
+  ]
+ ],
+ "opponents": [],
+ "prize": [
+  500
+ ],
+ "blurb": "Two laps of the bowl, alone. Learn the car.",
+ "sky": "overcast",
+ "schema": 1
+}

@@ -49,10 +49,14 @@ void fragment() {
 			float bay = L / max(1.0, floor(L / 6.5 + 0.5)); float bi = floor(p.x / bay); float lx = p.x - bi * bay; float shop = floor(h2(vec2(seed * 255.0, bi)) * 32.0); float op = h2(vec2(seed * 91.0, bi + 3.0)); float late = step(op, mix(0.95, 0.34, night));
 			float fascia = min(fh - 0.12, 3.5); float g = boxm(vec2(lx, ly), vec2(bay * 0.5, 0.45 + (fascia - 1.35) * 0.5), vec2(bay * 0.5 - 0.22, (fascia - 1.35) * 0.5), w);
 			float mull = max(smoothstep(0.035 + w.x, 0.035 - w.x, abs(fract(lx / 1.5) - 0.5) * 1.5 - 0.0), 0.0); vec3 frame = vec3(0.10, 0.10, 0.105);
-			vec3 inside = vec3(0.028, 0.03, 0.032); float stock = texture(noise_tex, vec2(lx * 0.23 + shop, ly * 0.4)).g; vec3 lampc = mix(vec3(1.0, 0.93, 0.80), vec3(0.82, 0.92, 1.0), step(0.6, h1(shop + 2.0)));
+			vec3 inside = vec3(0.028, 0.03, 0.032); float stock = 0.0; vec3 goods = vec3(1.0);
+			{ // shelves of stock behind the glass, or a plain counter interior
+				float sh = 0.52; float row = floor(ly / sh); float fy = fract(ly / sh); float bw = 0.16 + 0.22 * h2(vec2(row, shop)); float it = floor(lx / bw); float hh = 0.45 + 0.45 * h2(vec2(it, row + shop * 3.0)); float item = step(fy, hh) * step(0.07, fract(lx / bw)); float shelf = step(0.93, fy); float a = h2(vec2(it * 1.7, row * 5.1 + shop));
+				float shelves = step(0.35, h1(shop + 9.0)) * (1.0 - smoothstep(0.03, 0.12, w.x)); vec3 gc2 = 0.35 + 0.65 * cos(6.2831 * (a + vec3(0.0, 0.33, 0.62))); goods = mix(vec3(0.62), mix(vec3(0.42), mix(vec3(0.66, 0.64, 0.60), gc2, 0.20), item), shelves); stock = mix(0.42 + 0.25 * smoothstep(0.4, 2.6, ly), 0.16 + 0.5 * item + 0.3 * shelf, shelves) * step(ly, 2.55) + step(2.55, ly) * 0.8;
+			} vec3 lampc = mix(vec3(1.0, 0.93, 0.80), vec3(0.82, 0.92, 1.0), step(0.6, h1(shop + 2.0)));
 			float shut = (1.0 - late) * step(0.35, op) * night; vec3 shutter = vec3(0.24, 0.24, 0.235) * (0.7 + 0.45 * step(0.25, fract(ly / 0.11))) * (0.7 + 0.5 * nz.g);
 			c = mix(c, mix(mix(inside, shutter, step(0.5, shut)), frame, mull), g); glass = g * (1.0 - mull) * (1.0 - step(0.5, shut)); rough = mix(rough, 0.07, glass);
-			em += glass * late * lampc * (0.25 + 1.1 * stock) * mix(0.25, 1.0, smoothstep(0.3, 2.0, ly)) * mix(0.10, 2.3, night);
+			em += glass * late * lampc * goods * stock * mix(0.4, 1.0, smoothstep(0.3, 2.0, ly)) * mix(0.05, 1.25, night);
 			vec2 su = vec2((lx - 0.35) / (bay - 0.7), 1.0 - (ly - fascia + 0.80) / 0.72);
 			if (su.x > 0.0 && su.x < 1.0 && su.y > 0.0 && su.y < 1.0 && !far_lod) { float asp = (bay - 0.7) / 0.72 / 4.0; vec2 q = vec2(clamp((su.x - 0.5) * max(1.0, asp) + 0.5, 0.004, 0.996), su.y); vec3 s = textureGrad(sign_tex, (vec2(mod(shop, 4.0), floor(shop / 4.0)) + q) / vec2(4.0, 8.0), dFdx(UV) * vec2(0.25 / bay, 0.17), dFdy(UV) * vec2(0.25 / bay, 0.17)).rgb; c = s * 0.8; rough = 0.45; em += s * mix(0.0, late > 0.5 ? 1.15 : 0.12, night); }
 		} else {

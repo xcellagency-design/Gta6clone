@@ -120,6 +120,14 @@ func recover() -> void:
 	place(t)
 	Events.vehicle_reset.emit(self)
 
+var _hit_cool := 0.0
+func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
+	_hit_cool -= st.step
+	if _hit_cool > 0.0: return
+	var j := 0.0
+	for i in st.get_contact_count(): j += st.get_contact_impulse(i).length()
+	if j / mass > 0.8: _hit_cool = 0.15; Events.vehicle_impact.emit(self, j / mass)  # strength as change of speed, m/s
+
 func speed_kmh() -> float: return absf(speed) * 3.6
 func max_steer() -> float: return deg_to_rad(float(preset.get("max_steer_deg", spec.steering.max_deg)))
 

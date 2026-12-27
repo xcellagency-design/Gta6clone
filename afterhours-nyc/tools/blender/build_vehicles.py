@@ -96,7 +96,7 @@ def build_body(name, P, hi=True):
     for i, z in ((0, L0), (len(zz)-1, L1)):
         ring = list(range(i*k, i*k+k)); cen = len(V); V = np.vstack([V, [0, V[ring, 1].mean(), z]])
         for j in range(k-1):
-            q = (ring[j], ring[j+1], cen); F.append(q if i == 0 else q[::-1]); c = V[list(q)].mean(0); part.append("front_bumper" if i else "rear_bumper"); M.append(next((m_ for m_, fn in P["zones"] if fn(c[0], c[1], c[2], .4)), "paint"))
+            q = (ring[j], ring[j+1], cen); F.append(q[::-1] if i == 0 else q); c = V[list(q)].mean(0); part.append("front_bumper" if i else "rear_bumper"); M.append(next((m_ for m_, fn in P["zones"] if fn(c[0], c[1], c[2], .4)), "paint"))
     names = sorted(set(part)) if hi else ["body"]
     for n_ in names:
         idx = [i for i in range(len(F)) if not hi or part[i] == n_]; f2 = [F[i] for i in idx]; m2 = [M[i] for i in idx]

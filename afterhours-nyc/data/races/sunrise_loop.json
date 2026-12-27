@@ -1,0 +1,67 @@
+{
+ "id": "sunrise_loop",
+ "order": 2,
+ "name": "Sunrise Loop",
+ "area": "valley_stream",
+ "type": "circuit",
+ "laps": 2,
+ "route": [
+  [
+   -200,
+   -40
+  ],
+  [
+   0,
+   30
+  ],
+  [
+   420,
+   190
+  ],
+  [
+   300,
+   560
+  ],
+  [
+   205,
+   770
+  ],
+  [
+   -505,
+   490
+  ],
+  [
+   -470,
+   250
+  ],
+  [
+   -440,
+   -140
+  ]
+ ],
+ "opponents": [
+  [
+   "Mara",
+   0.9,
+   "harbor"
+  ],
+  [
+   "Dov",
+   0.87,
+   "ink"
+  ],
+  [
+   "Ines",
+   0.84,
+   "moss"
+  ]
+ ],
+ "prize": [
+  2600,
+  1300,
+  700
+ ],
+ "blurb": "Merrick, Rockaway Avenue, the Sunrise Highway and back. Two laps.",
+ "sky": "clear_night",
+ "schema": 1
+}
