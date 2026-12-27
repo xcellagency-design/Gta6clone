@@ -96,6 +96,27 @@
    "upstream_datasets": {
     "OpenStreetMap": 30
    }
+  },
+  "lidar": {
+   "accessed": "2026-12-27",
+   "provider": "USGS 3D Elevation Program",
+   "dataset": "USGS_LPC_NY_LongIsland_Z18_2014_LAS_2015",
+   "survey_year": 2014,
+   "points": 12567902,
+   "licence": "US Government public domain",
+   "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/USGS_LPC_NY_LongIsland_Z18_2014_LAS_2015/ept.json",
+   "vertical_datum": "NAVD88 metres",
+   "used_for": "roofs.json.gz, trees.json.gz (tools/gis/measure_buildings.py); the points are not in the repository"
+  },
+  "photo": {
+   "accessed": "2026-12-27",
+   "provider": "NOAA National Geodetic Survey",
+   "dataset": "Hurricane Sandy emergency response imagery, flight nov04a",
+   "survey_date": "2012-11-04",
+   "licence": "Open to the public and can be used as desired; attribution requested, no implied endorsement",
+   "url": "https://noaa-eri-pds.s3.amazonaws.com/index.html",
+   "coverage": "southern third of the area",
+   "used_for": "one average colour per roof section; the photo is not in the repository or the game"
   }
  }
 }

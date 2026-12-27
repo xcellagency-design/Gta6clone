@@ -10,6 +10,8 @@ images were inspected. "Performance verified" needs a real GPU, so nothing rende
 | Keyboard driving, reset, recovery, gearbox modes | Tested with simulated key events |
 | Controller driving | Implemented; bindings checked, **never tried with a controller** |
 | Valley Stream slice: 224 cells, 64.6 km of road, 5,374 buildings | Tested, visually verified |
+| Building heights and roof shapes from the 2014 aerial laser survey (93 % of buildings) | Tested against the raw points, visually verified |
+| Trees at surveyed positions; shop signs by recorded trade | Visually verified in a few places |
 | Proving ground | Tested, visually verified |
 | Cell streaming with route prediction | Tested to 150 mph headless |
 | Cameras: chase, far, hood, bumper, cockpit, orbit | Implemented; far and bumper not inspected |

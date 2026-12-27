@@ -18,7 +18,12 @@ Rebuild the world or assets:
 ```bash
 python3.13 -m venv .venv && . .venv/bin/activate && pip install -r tools/gis/requirements.txt
 python tools/gis/fetch_overture.py data/geo/valley_stream/area.json        # only to refresh source data
+# only to refresh the survey tables (roofs.json.gz, trees.json.gz); points and photo stay outside Git, about 300 MB
+python tools/gis/fetch_lidar.py data/geo/valley_stream/area.json .cache/lidar.npz
+python tools/gis/fetch_photo.py data/geo/valley_stream/area.json .cache/photo.npz
+python -m tools.gis.measure_buildings data/geo/valley_stream/area.json .cache/lidar.npz --photo .cache/photo.npz
 python -m tools.world_builder.build_area data/geo/valley_stream/area.json  # about 80 s
+python -m tools.gis.check_world data/geo/valley_stream/area.json .cache/lidar.npz data/world/valley_stream  # roof error
 python tools/make_textures.py && python tools/fetch_scans.py && python tools/make_pbr.py --scans .cache/scans && python tools/make_car_maps.py && python tools/make_audio.py
 pip install bpy && python tools/blender/build_vehicles.py && python tools/blender/build_props.py && python tools/blender/build_people.py
 ```

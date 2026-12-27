@@ -12,8 +12,9 @@ HOUSES = (VINYL, BRICK_HOUSE, STUCCO_HOUSE)
 # wall kinds
 BLANK, WINDOWS, SHOP, FRONT = range(4)
 
-def height_of(b, neighbours, rng):
-    """Directive hierarchy: documented tag > documented floors > model-derived > neighbourhood estimate."""
+def height_of(b, neighbours, rng, roof=None):
+    """Directive hierarchy: aerial laser fit > documented tag > documented floors > model-derived > neighbourhood estimate."""
+    if roof: return roof["e"] + roof["r"], "lidar" if roof["q"] >= .5 else "lidar_approximate"
     hs = [s for s in b.get("sources", []) if s.get("property") == "/properties/height"]
     if "height" in b and not hs: return float(b["height"]), "documented"
     if b.get("num_floors"): return 3.2 * b["num_floors"] + 0.8, "documented"
@@ -21,7 +22,8 @@ def height_of(b, neighbours, rng):
     base = float(np.median(neighbours)) if len(neighbours) else 5.5
     return base * (0.92 + 0.16 * rng.random()), "estimated"
 
-def classify(poly, b, h, n_places, road_d, road_cls, rng):
+def classify(poly, b, h, n_places, road_d, road_cls, rng, pitched=None):
+    """pitched: what the survey saw, None if this building was not measured."""
     a, cls, sub = poly.area, b.get("class"), b.get("subtype")
     if cls in ("garage", "garages") or (a < 45 and cls is None) or sub == "outbuilding": return GARAGE
     if sub in ("education", "religious", "civic", "medical") or cls == "school": return INSTITUTION
@@ -31,7 +33,9 @@ def classify(poly, b, h, n_places, road_d, road_cls, rng):
         return MIXED_BRICK if h > 6.2 else STRIP
     if a > 2200: return WAREHOUSE if h < 9 else OFFICE
     if road_cls in ("primary", "secondary", "trunk") and road_d < 25 and a > 90: return MIXED_BRICK if h > 6.2 else STRIP
-    if a < 230: return VINYL if (r := rng.random()) < .58 else BRICK_HOUSE if r < .82 else STUCCO_HOUSE
+    if pitched and a > 420: return INSTITUTION   # halls and churches, not sheds
+    if pitched is False and road_cls == "residential" and a > 230: return APARTMENT if h > 5.4 else STRIP
+    if a < 230 or pitched: return VINYL if (r := rng.random()) < .58 else BRICK_HOUSE if r < .82 else STUCCO_HOUSE
     return OFFICE if h > 9 else APARTMENT if sub == "residential" else WAREHOUSE if rng.random() < .5 else STRIP
 
 def rect_decompose(poly, limit=4):
@@ -72,13 +76,24 @@ def rect_decompose(poly, limit=4):
     if cover.symmetric_difference(q).area > .22 * q.area: return None
     return ang, o, rects
 
-def build(q, roof, solid, poly, base, h, style, seed, ctx, far=False):
-    """Append one building. base = ground elevation, h = roof apex height above ground (gabled) or parapet top."""
+def pack565(c):
+    """Linear reflectance -> two bytes (as 0..1) holding a 5-6-5 sRGB colour for roof.gdshader; never (0, 0), which means unknown."""
+    r, g, b = (12.92*v if v <= .0031308 else 1.055*v**(1/2.4)-.055 for v in c); k = max(1, round(r*31) << 11 | round(g*63) << 5 | round(b*31)); return (k >> 8)/255, (k & 255)/255
+
+def build(q, roof, solid, poly, base, h, style, seed, ctx, far=False, fit=None):
+    """Append one building. base = ground elevation, h = roof apex height above ground (gabled) or parapet top.
+    fit = measured roof section (see tools/gis/measure_buildings.py); without it the shape follows the style."""
     poly = orient(poly.simplify(.9 if far else .12), 1.0)
     if poly.is_empty or poly.geom_type != "Polygon" or poly.area < 6: return None
     rs = seed / 255.0; pitched = style in HOUSES or (style == GARAGE and poly.area < 60)
+    if fit: pitched = fit["s"] != "flat"
     dec = rect_decompose(poly, 1 if far else 4) if pitched else None
-    if pitched and dec:
+    if fit and pitched and not dec:
+        m = poly.minimum_rotated_rectangle; e = np.asarray(m.exterior.coords) if m.geom_type == "Polygon" else None
+        if e is not None and poly.area > .7*m.area: a = math.degrees(math.atan2(*(e[1]-e[0])[::-1])); dec = (a, poly.centroid, [affinity.rotate(m, -a, origin=poly.centroid).bounds])
+    if fit and pitched and dec: rise, eave = fit["r"], max(fit["e"], 1.9)
+    elif fit: rise, eave = 0, max(fit["e"] + fit["r"]*.5, 1.9)
+    elif pitched and dec:
         short = min(dec[2][0][2]-dec[2][0][0], dec[2][0][3]-dec[2][0][1]); rise = min(short*.5*(.55 + .25*((seed*37 % 97)/97)), h*.45); eave = max(h - rise, 2.3)
     else: rise, eave = 0, max(h, 2.6)
     floors = max(1, min(40, round(eave / (3.4 if style not in HOUSES else 2.8))))
@@ -88,11 +103,17 @@ def build(q, roof, solid, poly, base, h, style, seed, ctx, far=False):
         if L < .05: continue
         # positive signed area in (x,z) runs clockwise seen from above, so outward is (dz,-dx)
         n = np.array([d[1], -d[0]]) / L; kind = BLANK if far else ctx["wall"](a, b, n, L, style)
+        if kind == SHOP and "tenants" in ctx:   # one quad per bay, so each can carry its own sign: kind 4 + sign index
+            m = max(1, math.floor(L/6.5+.5)); top = y1 + (0 if pitched and dec else .5); w = L/m
+            for i, sign in enumerate(ctx["tenants"](a, b, L, m)):
+                u, v = b+(a-b)*(i/m), b+(a-b)*((i+1)/m); q.quad((u[0], y0, u[1]), (u[0], top, u[1]), (v[0], top, v[1]), (v[0], y0, v[1]), (n[0], 0, n[1]), [(0, y0-base), (0, top-base), (w, top-base), (w, y0-base)], (w, eave), (style/255, rs, floors/255, (4+(sign if sign is not None else (seed*7+i*11) % 32))/255))   # no known tenant: any general shop
+            if solid is not None: solid.quad((b[0], y0, b[1]), (b[0], top, b[1]), (a[0], top, a[1]), (a[0], y0, a[1]), (n[0], 0, n[1]), [(0, 0)]*4)
+            continue
         col = (style/255, rs, floors/255, kind/255); top = y1 + (0 if pitched and dec else .5)
         q.quad((b[0], y0, b[1]), (b[0], top, b[1]), (a[0], top, a[1]), (a[0], y0, a[1]), (n[0], 0, n[1]),
                [(0, y0-base), (0, top-base), (L, top-base), (L, y0-base)], (L, eave), col)
         if solid is not None: solid.quad((b[0], y0, b[1]), (b[0], top, b[1]), (a[0], top, a[1]), (a[0], y0, a[1]), (n[0], 0, n[1]), [(0, 0)]*4)
-    rc = (style/255, rs, 0, 0); geo = {"eave": float(eave), "floors": floors, "pitched": bool(pitched and dec), "gutters": [], "ridge": None}
+    rc = (style/255, rs, *(pack565(ctx["roof"]) if ctx.get("roof") else (0, 0))); geo = {"eave": float(eave), "floors": floors, "pitched": bool(pitched and dec), "gutters": [], "ridge": None}
     if not (pitched and dec):
         for p in polys(poly):
             t = triangulate(p)
@@ -101,11 +122,11 @@ def build(q, roof, solid, poly, base, h, style, seed, ctx, far=False):
     ang, o, rects = dec; ca, sa = math.cos(math.radians(ang)), math.sin(math.radians(ang)); W = lambda x, z: (o.x + (x-o.x)*ca - (z-o.y)*sa, o.y + (x-o.x)*sa + (z-o.y)*ca)
     ov = .32 if not far else .1
     for k, (x0, z0, x1, z1) in enumerate(rects):
-        w, d = x1-x0, z1-z0; along_x = w >= d; s = min(w, d); r = rise * min(1, s / max(.1, min(rects[0][2]-rects[0][0], rects[0][3]-rects[0][1])))
-        yb = y1; hip = (seed % 3 == 0) and k == 0 and max(w, d) > s*1.15; sl = r / (s/2); yo = yb - ov*sl
+        w, d = x1-x0, z1-z0; along_x = w >= d if not fit or fit["s"] == "hip" or k else abs(math.cos(math.radians(fit["a"]-ang))) > .7071; s = d if along_x else w; s0 = s if k == 0 else s0; r = rise * min(1, s / max(.1, s0))
+        yb = y1; hip = fit["s"] == "hip" and k == 0 if fit else (seed % 3 == 0) and k == 0 and max(w, d) > s*1.15; sl = r / (s/2); yo = yb - ov*sl
         def P(u, v, y):  # u along the ridge, v across
             x, z = (x0+u, z0+v) if along_x else (x0+v, z0+u); X, Z = W(x, z); return (X, y, Z)
-        Lr = max(w, d); hi = s/2 if hip else 0
+        Lr = w if along_x else d; hi = s/2 if hip else 0
         for side in (0, 1):
             ev = -ov if side == 0 else s+ov; a_, b_ = P(-ov, ev, yo), P(Lr+ov, ev, yo); c_, d_ = P(Lr+ov-hi if hip else Lr+ov, s/2, yb+r), P(hi-ov if hip else -ov, s/2, yb+r)
             n = np.cross(np.subtract(b_, a_), np.subtract(d_, a_)); n = n/np.linalg.norm(n); n = n if n[1] > 0 else -n

@@ -59,6 +59,13 @@ func _cells() -> void:
 				for i in a[Mesh.ARRAY_INDEX]: if i < 0 or i >= n: bad += 1; break
 				for v in [Vector3.INF, Vector3(NAN, 0, 0)]: if a[Mesh.ARRAY_VERTEX].has(v): bad += 1
 		check(bad == 0 and empty == 0, "%s: all %d cells parse, indices in range, all have collision (largest %d tris)" % [area, m.cells.size(), big])
+	var r := VehicleSpec.read_json("res://data/world/valley_stream/report.json"); var hp: Dictionary = r.height_provenance; var measured := int(hp.get("lidar", 0) + hp.get("lidar_approximate", 0))
+	check(measured > 0.9 * r.buildings, "%d of %d Valley Stream buildings have a height fitted to the aerial survey" % [measured, int(r.buildings)])
+	var c := CellFile.parse("res://data/world/valley_stream/c_-4_-5.cell"); var top := -INF  # the tall flat-roofed block at the corner where free roam starts: 8.9 m in the survey
+	for q in c.meshes: if q.name == "roofs": for v in q.arrays[Mesh.ARRAY_VERTEX]: if v.x < 34.0 and v.z < 38.0 and v.x > 18.0 and v.z > 14.0: top = maxf(top, v.y)
+	var gy := INF
+	for q in c.meshes: if q.name == "g_road": for v in q.arrays[Mesh.ARRAY_VERTEX]: if v.x < 40.0 and v.z < 45.0: gy = minf(gy, v.y)
+	between(top - gy, 8.2, 9.8, "corner block at the spawn stands as tall as the survey says, m")
 
 func _graph() -> void:
 	var g := RoadGraph.load_area("valley_stream"); var h := g.nearest(Vector2(-486, -538)); check(h and h.edge.street == "North Central Avenue", "nearest road at the spawn is North Central Avenue")

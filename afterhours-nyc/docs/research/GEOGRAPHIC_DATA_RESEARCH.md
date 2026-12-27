@@ -7,13 +7,21 @@ Accessed 2026-12-27.
 | Overture Maps 2026-12-16.0: transportation, buildings, base | Roads, footprints, land use, water, street furniture | ODbL: attribution, share-alike for derived databases ([attribution](https://docs.overturemaps.org/attribution), [buildings](https://docs.overturemaps.org/guides/buildings), [FAQ](https://overturemaps.org/about/faq/)) | High |
 | Overture places | Point positions only, to guess where shops are; names are not used | Permissive; confirm per upstream source | Medium |
 | USGS 3DEP 1/3 arc-second DEM | Terrain | Public domain ([record](https://data.usgs.gov/datacatalog/data/USGS:3a81321b-c153-416f-98b7-cc8e5f0e17c3)); about 0.82 m RMSE nationally ([USGS](https://www.usgs.gov/faqs/what-vertical-accuracy-seamless-3dep-dems)) | High |
+| USGS 3DEP laser survey, NY Long Island 2014 | Heights, roof shapes, ridge directions, trees | [US Government public domain](https://github.com/awslabs/open-data-registry/blob/main/datasets/usgs-lidar.yaml) | High; ten years old |
+| NOAA aerial photos, 4 November 2012 | One average colour per roof, southern third only | [Usable as desired, credit asked](https://github.com/awslabs/open-data-registry/blob/main/datasets/noaa-eri.yaml) | High |
+| Mapillary, KartaView street photos | Candidate for facades; **not used, coverage and terms not checked yet** | Believed CC BY-SA: confirm first | Open |
 | Google Maps, Street View, 3D Tiles | **Not used** | Extraction, tracing and derived 3D objects are barred ([policy](https://developers.google.com/maps/documentation/tile/policies)) | High |
 
-**Accuracy of what we built.** Street layout, names and footprints come from the data. Of 5,374
-building heights, 81 are documented, 3,728 are machine-derived upstream (Microsoft) and 1,565 are our
-estimates; **none is a survey measurement**. Lane counts, kerbs, facades, roof shapes, trees, parked
-cars, poles and most signals are generated from rules. Shop names are invented. The place is
-recognisable by its layout, not by how individual buildings look.
+**Accuracy of what we built.** Street layout, names and footprints come from the map data. Of 5,374
+building heights, 5,015 are fitted to laser points (689 of those approximately), 24 are documented, 264
+are machine-derived upstream (Microsoft) and 71 are guesses. Compared with the raw points the median
+roof error is 0.24 m, and 81 % of points are within 1 m (`tools/gis/check_world.py`). The fit used the
+same points, so this checks our pipeline; it is not an independent site survey. The survey is on NAD83
+and the outlines on WGS84, so the points are shifted by (0.25, 1.0) m, found by matching the two.
 
-**Recommendation.** Add Nassau County or New York State open data for lanes, addresses and trees once
-its licence is confirmed. For landmarks, use the owner's own photographs or on-site notes.
+Trees are detected automatically: positions are good to about a crown radius, neighbours can merge, and
+trees under about 3 m are missed. Lane counts, kerbs, facades, parked cars, poles and most signals are
+still generated from rules. Shop names are invented; only the kind of business is real.
+
+**Recommendation.** Facades are the largest remaining gap. Use openly licensed street photos to note
+storeys, material, colour and door side per building, with credit. Do not use Google imagery.

@@ -1,6 +1,6 @@
 shader_type spatial;
 // Walls of every building. Style and wall-kind ids match tools/world_builder/buildings.py.
-// UV = metres (along wall, above ground). UV2 = (wall length, wall height). COLOR = style, seed, floors, kind.
+// UV = metres (along wall, above ground). UV2 = (wall length, wall height). COLOR = style, seed, floors, kind (4 + n: shopfront with sign n).
 // Windows are recessed: the view ray is followed to a glass plane behind the wall face, then on into a
 // box-shaped room whose back wall comes from the emissive interior map (interior mapping).
 #include "res://game/shaders/pbr.gdshaderinc"
@@ -40,7 +40,7 @@ vec3 room(vec2 q, vec3 size, vec3 rd, float cell, float lod) {
 }
 
 void fragment() {
-	int style = int(id.r + 0.5); float seed = id.g / 255.0; float floors = max(1.0, floor(id.b + 0.5)); int wall = int(id.a + 0.5);
+	int style = int(id.r + 0.5); float seed = id.g / 255.0; float floors = max(1.0, floor(id.b + 0.5)); int wall = int(id.a + 0.5); int tenant = wall - 4; if (tenant >= 0) wall = 2;
 	vec2 p = UV; vec2 w = max(fwidth(p), vec2(0.0005)); float L = dim.x; float H = dim.y; float fh = H / floors; float px = max(w.x, w.y);
 	vec3 up = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz); vec3 N = normalize(NORMAL); vec3 tx = normalize(cross(up, N)); vec3 rd = vec3(dot(-VIEW, tx), dot(-VIEW, up), max(dot(VIEW, N), 0.04));
 	vec4 nz = texture(noise_tex, p / vec2(9.0, 7.0) + seed * 7.0); bool house = style <= 2; bool masonry = style == 1 || style == 3 || style == 5 || style == 8; float fine = 1.0 - smoothstep(0.02, 0.10, px);
@@ -65,7 +65,7 @@ void fragment() {
 			vec2 dh = vec2(min(L * 0.40, 1.35), 1.08); vec2 dc = vec2(L * 0.5, 1.08); float fr = boxm(p, dc, dh + 0.10, w); float m = boxm(p, dc, dh, w); c = mix(c, vec3(0.62), fr); vec2 q = (p - dc + dh) / vec2(dh.x * 0.5, 0.54); vec2 e = abs(fract(q) - 0.5); float press = smoothstep(0.40, 0.36, max(e.x, e.y * 1.05)); float gap = smoothstep(0.47, 0.49, e.y);
 			c = mix(c, vec3(0.60, 0.59, 0.56) * (0.88 + 0.12 * press) * (1.0 - 0.6 * gap), m); nn = mix(nn, vec2(0.0), fr); ao = mix(ao, 1.0 - 0.5 * gap, m); rough = mix(rough, 0.55, m); } }
 		else if (shopf) {
-			float bay = L / max(1.0, floor(L / 6.5 + 0.5)); float bi = floor(p.x / bay); float lx = p.x - bi * bay; float shop = floor(h2(vec2(seed * 255.0, bi)) * 32.0); float op = h2(vec2(seed * 91.0, bi + 3.0)); float late = step(op, mix(0.95, 0.34, night));
+			float bay = L / max(1.0, floor(L / 6.5 + 0.5)); float bi = floor(p.x / bay); float lx = p.x - bi * bay; float shop = tenant >= 0 ? float(tenant) : floor(h2(vec2(seed * 255.0, bi)) * 64.0); float op = h2(vec2(seed * 91.0, bi + 3.0 + float(max(tenant, 0)))); float late = step(op, mix(0.95, 0.34, night));
 			float fascia = min(fh - 0.12, 3.5); vec2 gc = vec2(bay * 0.5, 0.45 + (fascia - 1.35) * 0.5); vec2 gh = vec2(bay * 0.5 - 0.22, (fascia - 1.35) * 0.5); vec2 lp = vec2(lx, ly); float open = boxm(lp, gc, gh, w); float shut = (1.0 - late) * step(0.35, op) * night;
 			vec2 q = lp + rd.xy / rd.z * 0.09; float in_ = boxm(q, gc, gh, w); float mull = clamp(max(smoothstep(0.030 + w.x, 0.030, abs(fract(q.x / 1.5) - 0.5) * 1.5), smoothstep(0.03 + w.y, 0.03, abs(q.y - (0.45 + (fascia - 1.35) * 0.80)))), 0.0, 1.0); vec3 frame = vec3(0.09, 0.09, 0.095);
 			float lit = max(late, 0.0); vec3 lampc = mix(vec3(1.0, 0.93, 0.80), vec3(0.86, 0.94, 1.0), step(0.6, h1(shop + 2.0))); vec3 inside;
@@ -76,7 +76,7 @@ void fragment() {
 			// fascia sign with an emissive map, on a box that casts a soft contact shadow
 			vec2 su = vec2((lx - 0.35) / (bay - 0.7), 1.0 - (ly - fascia + 0.80) / 0.72); ao *= 1.0 - 0.45 * boxm(lp, vec2(bay * 0.5, fascia - 0.56), vec2(bay * 0.5 - 0.30, 0.45), vec2(0.10)) * (1.0 - open);
 			if (su.x > 0.0 && su.x < 1.0 && su.y > 0.0 && su.y < 1.0 && !far_lod) {
-				float asp = (bay - 0.7) / 0.72 / 4.0; vec2 sq = vec2(clamp((su.x - 0.5) * max(1.0, asp) + 0.5, 0.004, 0.996), su.y); vec3 st = textureGrad(sign_tex, (vec2(mod(shop, 4.0), floor(shop / 4.0)) + sq) / vec2(4.0, 8.0), dFdx(UV) * vec2(0.25 / bay, 0.17), dFdy(UV) * vec2(0.25 / bay, 0.17)).rgb;
+				float asp = (bay - 0.7) / 0.72 / 4.0; vec2 sq = vec2(clamp((su.x - 0.5) * max(1.0, asp) + 0.5, 0.004, 0.996), su.y); vec3 st = textureGrad(sign_tex, (vec2(mod(shop, 4.0), floor(shop / 4.0)) + sq) / vec2(4.0, 16.0), dFdx(UV) * vec2(0.25 / bay, 0.085), dFdy(UV) * vec2(0.25 / bay, 0.085)).rgb;
 				float tube = 0.80 + 0.20 * sin(su.x * 3.1416 * max(3.0, floor(bay))); float rim = step(0.5, max(abs(su.x - 0.5), abs(su.y - 0.5)) * 2.0 - 0.45); c = mix(st * 0.8, vec3(0.08), step(0.965, max(abs(su.x - 0.5), abs(su.y - 0.5)) * 2.0)); rough = 0.35; nn = vec2(0.0); ao = 1.0;
 				em += st * tube * mix(0.0, late > 0.5 ? 1.9 : 0.10, night);
 			}

@@ -15,7 +15,7 @@ from shapely import affinity
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon, box, shape
 from shapely.ops import substring
 from shapely.strtree import STRtree
-from . import buildings as B, kit
+from . import buildings as B, kit, shops
 from .cellfile import CellWriter
 from .geom import TILE, Quads, Terrain, lines, polys, surface
 
@@ -54,6 +54,10 @@ class Area:
         for r in out: r["g"] = shapely.transform(shape(r["geometry"]), lambda c: np.column_stack(self.fwd(c[:, 0], c[:, 1])))
         return out
 
+    def extra(self, n):
+        """A table derived from open survey data (tools/gis/measure_buildings.py); None where an area has none."""
+        p = self.dir / "source" / f"{n}.json.gz"; return json.load(gzip.open(p)) if p.exists() else None
+
 def make_terrain(A, rails):
     d = np.load(A.dir / "source" / "dem.npz"); z = d["z"].astype(float)
     x0 = math.floor(A.full[0]/TILE)*TILE - 32*TILE; z0 = math.floor(A.full[1]/TILE)*TILE - 32*TILE
@@ -73,6 +77,20 @@ def make_terrain(A, rails):
     for _ in range(A.cfg.get("terrain_smooth", 2)):
         g = np.apply_along_axis(lambda q: np.convolve(np.pad(q, 1, mode="edge"), k, "valid"), 0, g); g = np.apply_along_axis(lambda q: np.convolve(np.pad(q, 1, mode="edge"), k, "valid"), 1, g)
     return Terrain(x0, z0, g)
+
+TREES = ((9.12, 3.1), (11.62, 3.7), (7.15, 2.75), (9.31, 2.25))  # height and crown radius of assets/props/tree0-3.glb
+
+def surveyed_trees(rows, r, hard, BU):
+    """Trees found by the aerial survey: real position, height and crown. A trunk that would stand on asphalt or in a wall
+    (the crown leans over it) moves to the nearest free ground within 3 m, or is dropped."""
+    out = []
+    for x, z, h, crown in rows:
+        for d, a in [(0, 0)]+[(d, k*math.pi/4) for d in (.8, 1.6, 2.4, 3.) for k in range(8)]:
+            u, w = x+d*math.cos(a), z+d*math.sin(a)
+            if not shapely.contains_xy(hard, u, w): break
+        else: continue
+        v = min(range(4), key=lambda k: abs(math.log(TREES[k][1]/TREES[k][0]*h/crown))+.12*r.random()); out.append((u, w, r.random()*6.28, min(2.1, max(.4, h/TREES[v][0])), v, "raise"))
+    return out
 
 def graph(segs, A):
     """Nodes at shared connectors, edges between them, geometry in local metres."""
@@ -117,24 +135,29 @@ def build(area_file, cell=None, out=None, quiet=False):
     for e in main:
         for n in (e["a"], e["b"]): deg[n] += 1; halfw[n] = max(halfw[n], e["w"]/2)
     junction = {n for n, d in deg.items() if d >= 3}
-    infra = A.load("infrastructure"); land = A.load("land_use"); water = A.load("water"); places = [p["g"] for p in A.load("places")]
+    infra = A.load("infrastructure"); land = A.load("land_use"); water = A.load("water"); prow = A.load("places"); places = [p["g"] for p in prow]; trade = [shops.sign_for((p.get("categories") or {}).get("primary"), int(hashlib.blake2b(p["id"].encode(), digest_size=2).hexdigest(), 16)) for p in prow]
     # ---- buildings
-    bl = []; raw = A.load("buildings")
+    bl = []; raw = A.load("buildings"); fits = A.extra("roofs") or {}
     for b in raw:
-        for p in polys(b["g"]):
-            if p.area >= 8 and not b.get("is_underground") and b.get("class") != "roof": bl.append((p.buffer(0) if not p.is_valid else p, b))
-    bl = [(q, b) for p, b in bl for q in polys(p)]
+        if b.get("is_underground") or b.get("class") == "roof": continue
+        for i, p in enumerate(p for p in polys(b["g"]) if p.area >= 8):
+            f = fits.get(f"{b['id']}/{i}", []); secs = [(p.buffer(0), f[0])] if len(f) == 1 else [(Polygon(q["p"]).buffer(0).intersection(p.buffer(0)), q) for q in f]; big = max((q.area for q, _ in secs), default=0)
+            for q, fit in secs: bl += [(g, {**b, "fit": fit, "whole": p, "lead": q.area == big}) for g in polys(q)]   # one entry per measured roof section
+            if not secs: bl += [(q, {**b, "whole": p, "lead": True}) for q in polys(p.buffer(0) if not p.is_valid else p)]
     road_simple = shapely.union_all([e["g"].buffer(e["w"]/2, cap_style="flat") for e in main]); shapely.prepare(road_simple)
-    n0 = len(bl); bl = [(p, b) for p, b in bl if not road_simple.intersects(p) or p.intersection(road_simple).area < .02*p.area]; rep["buildings_dropped_overlapping_road"] = n0-len(bl)
-    bp = [p for p, _ in bl]; btree = STRtree(bp); known = np.array([b.get("height", np.nan) if b.get("class") != "garage" else np.nan for _, b in bl])
-    mtree = STRtree([e["g"] for e in main]); ptree = STRtree(places) if places else None; info = []; prov = Counter(); styles = Counter()
+    n0 = len(bl); bl = [(p, b) for p, b in bl if not road_simple.intersects(b["whole"]) or b["whole"].buffer(0).intersection(road_simple).area < .02*b["whole"].area]; rep["building_sections_dropped_overlapping_road"] = n0-len(bl)
+    bp = [p for p, _ in bl]; btree = STRtree(bp); known = np.array([np.nan if b.get("class") == "garage" else b["fit"]["e"]+b["fit"]["r"] if "fit" in b else b.get("height", np.nan) for _, b in bl])
+    mtree = STRtree([e["g"] for e in main]); ptree = STRtree(places) if places else None; info = []; prov = Counter(); styles = Counter(); sib = defaultdict(list)
+    for _, b in bl:
+        if "fit" in b: sib[id(b["whole"])].append(b["fit"])
+    fits_of = lambda b: sib.get(id(b["whole"]), [])
     for k, (p, b) in enumerate(bl):
         r = rng_for(A.seed, b["id"]); near = btree.query(p.centroid.buffer(70)); nh = known[near]; nh = nh[~np.isnan(nh)]
         if b.get("class") == "garage": nh = np.array([3.4])
-        h, src = B.height_of(b, nh, r); prov[src] += 1; np_ = 0 if ptree is None else len(ptree.query(p.buffer(4), predicate="intersects"))
-        ei = mtree.nearest(p.centroid) if main else 0; e = main[ei]; st = B.classify(p, b, h, np_, p.distance(e["g"])-e["w"]/2, e["cls"], r); styles[B.STYLE_NAMES[st]] += 1
-        info.append({"h": max(2.4, min(h, 60)), "src": src, "style": st, "edge": ei, "seed": int(r.integers(0, 255))})
-    rep["buildings"] = len(bl); rep["height_provenance"] = dict(prov); rep["styles"] = dict(styles); log("buildings", len(bl), dict(prov))
+        fit = b.get("fit"); h, src = B.height_of(b, nh, r, fit); w = b["whole"]; prov[src] += b["lead"]; np_ = 0 if ptree is None else len(ptree.query(w.buffer(4), predicate="intersects"))
+        ei = mtree.nearest(p.centroid) if main else 0; e = main[ei]; lead = max(fits_of(b), key=lambda f: f["n"], default=None); st = B.classify(w, b, lead["e"]+lead["r"] if lead else h, np_, w.distance(e["g"])-e["w"]/2, e["cls"], r, lead and lead["s"] != "flat"); styles[B.STYLE_NAMES[st]] += b["lead"]
+        info.append({"h": max(2.4, min(h, 60)), "src": src, "style": st, "edge": ei, "seed": int(r.integers(0, 255)), "fit": fit, "lead": b["lead"], "roof": (fit.get("c") or ([fit["g"]]*3 if "g" in fit else None)) if fit else None})
+    rep["buildings"] = sum(b["lead"] for _, b in bl); rep["building_sections"] = len(bl); rep["roof_shapes"] = dict(Counter(i["fit"]["s"] if i["fit"] else "unmeasured" for i in info)); rep["roof_sections_coloured"] = {"photo": sum(1 for i in info if i["fit"] and "c" in i["fit"]), "laser_return": sum(1 for i in info if i["fit"] and "g" in i["fit"])}; rep["height_provenance"] = dict(prov); rep["styles"] = dict(styles); log("buildings", len(bl), dict(prov))
     BU = shapely.union_all(bp)
     # ---- ground regions
     ROADP = shapely.union_all([e["g"].buffer(e["w"]/2, cap_style="round") for e in main]).buffer(4.0).buffer(-4.0)
@@ -218,7 +241,8 @@ def build(area_file, cell=None, out=None, quiet=False):
     MARKR = shapely.union_all([ROADP, PARK]); R["white"] = shapely.union_all(white).intersection(MARKR) if white else Polygon(); R["yellow"] = shapely.union_all(yellow).intersection(ROADP) if yellow else Polygon(); log("markings", len(white), len(yellow))
     # ---- props
     blocked = shapely.union_all([ASPH.buffer(.5), BU.buffer(1.6), R["drive"].buffer(.6), WAT.buffer(1)] + [q.buffer(8) for q in rails]); shapely.prepare(blocked); hard = shapely.union_all([ASPH.buffer(.15), BU.buffer(.3)]); shapely.prepare(hard); carblock = shapely.union_all([zone.buffer(5), R["drive"].buffer(1.2)] + [Point(p.x, p.y).buffer(5) for p in stops]); shapely.prepare(carblock)
-    wires = []
+    lane_tree = STRtree([e["g"] for e in edges])   # a car at the kerb of a tight bend or beside an alley mouth must not stand in the way
+    wires = []; survey = A.extra("trees")
     for e in main:
         g, w = e["g"], e["w"]; r = rng_for(A.seed, "street", e["id"], round(g.coords[0][0], 1)); step = ROAD[e["cls"]][4]; paved = ROAD[e["cls"]][3] == "paved"; off = w/2 + (.75 if paved else .8); d = step*.35 + r.random()*4; side = 1 if r.random() < .5 else -1; prev = None; k = 0
         while d < g.length-3:
@@ -232,7 +256,7 @@ def build(area_file, cell=None, out=None, quiet=False):
                     if prev and math.hypot(x-prev[0], z-prev[1]) < 60: wires.append((prev[0], prev[1], x, z, yaw))
                     prev = (x, z)
             k += 1; d += step
-        if not paved:
+        if not paved and survey is None:
             for sd in (1, -1):
                 d = 4 + r.random()*8
                 while d < g.length-4:
@@ -245,7 +269,7 @@ def build(area_file, cell=None, out=None, quiet=False):
                 d = 9 + r.random()*6
                 while d < g.length-9:
                     x, z, yaw, t = offset_pt(g, d, (w/2-1.15)*sd); fp = LineString([(x-t[0]*2.6, z-t[1]*2.6), (x+t[0]*2.6, z+t[1]*2.6)])
-                    if r.random() < (.34 if e["cls"] == "residential" else .22) and not carblock.intersects(fp) and not PARK.intersects(fp): props["car"].append((x, z, yaw + (0 if sd == 1 or e["oneway"] else math.pi), 1, int(r.integers(0, 64)), "road"))
+                    if r.random() < (.34 if e["cls"] == "residential" else .22) and not carblock.intersects(fp) and not PARK.intersects(fp) and lane_tree.query_nearest(fp, return_distance=True)[1][0] > 2.0: props["car"].append((x, z, yaw + (0 if sd == 1 or e["oneway"] else math.pi), 1, int(r.integers(0, 64)), "road"))
                     d += 6.4 + r.random()*3
     for n, e, gg, d, signal in approaches:
         w = e["w"]; x, z, yaw, t = offset_pt(gg, d+(4.4 if signal else .3), w/2+.9)
@@ -259,7 +283,8 @@ def build(area_file, cell=None, out=None, quiet=False):
         x, z, yaw, _ = offset_pt(e["g"], d, sd*(e["w"]/2+.7))
         if not shapely.contains_xy(hard, x, z): props[k].append((x, z, yaw - math.pi/2*sd, 1, 0, "raise"))
     r = rng_for(A.seed, "trees"); parks = [l["g"] for l in land if l.get("class") in ("park", "state_park", "recreation_ground", "grass")]; pk = shapely.union_all(parks) if parks else Polygon(); shapely.prepare(pk); pitch = shapely.union_all([l["g"] for l in land if l.get("class") in ("pitch", "track")] or [Polygon()]); shapely.prepare(pitch)
-    x0, z0, x1, z1 = A.full; N = int((x1-x0)*(z1-z0)/90*A.cfg.get("tree_density", 1)); X = x0 + r.random(N)*(x1-x0); Zs = z0 + r.random(N)*(z1-z0); g_ok = shapely.contains_xy(R["grass"], X, Zs) & ~shapely.contains_xy(blocked, X, Zs) & ~shapely.contains_xy(pitch, X, Zs); inpk = shapely.contains_xy(pk, X, Zs); pr = r.random(N)
+    if survey is not None: props["tree"] = surveyed_trees(survey, r, hard, BU)
+    x0, z0, x1, z1 = A.full; N = 0 if survey is not None else int((x1-x0)*(z1-z0)/90*A.cfg.get("tree_density", 1)); X = x0 + r.random(N)*(x1-x0); Zs = z0 + r.random(N)*(z1-z0); g_ok = shapely.contains_xy(R["grass"], X, Zs) & ~shapely.contains_xy(blocked, X, Zs) & ~shapely.contains_xy(pitch, X, Zs); inpk = shapely.contains_xy(pk, X, Zs); pr = r.random(N)
     for x, z, a, u in zip(X[g_ok], Zs[g_ok], inpk[g_ok], pr[g_ok]):
         if u < (.75 if a else .32): props["tree"].append((x, z, u*40, .7+.7*((u*997) % 1), int(u*4001) % 4, "raise"))
     for k, rows in kit.street(main, None, lambda x, z: shapely.contains_xy(MARKR, x, z), rng_for(A.seed, "covers"), offset_pt).items(): props[k] += rows
@@ -285,17 +310,28 @@ def build(area_file, cell=None, out=None, quiet=False):
     wcell = defaultdict(list)
     for w_ in wires: wcell[(math.floor(w_[0]/cell), math.floor(w_[1]/cell))].append(w_)
     line_tree = STRtree([e["g"] for e in main]) if main else None; shapely.prepare(ASPH)
+    def tenants(k):
+        """Signs for a shop wall: each bay takes the nearest recorded business in the building, street-level trades first."""
+        w = bl[k][1]["whole"]; mine = [j for j in ptree.query(w.buffer(4), predicate="intersects") if trade[j]] if ptree is not None else []; left = []
+        for j in sorted(mine, key=lambda j: (-trade[j][1], prow[j]["id"])):
+            if trade[j][0] not in [trade[o][0] for o in left]: left.append(j)
+        def f(a, b, L, m):
+            out = [None]*m; t = (np.asarray(a)-b)/L; here = sorted(left[:m], key=lambda j: float((np.array([places[j].x, places[j].y])-b)@t))
+            for i, j in enumerate(here):
+                out[int((i+.5)*m/len(here))] = trade[j][0]; left[:] = [o for o in left if trade[o][0] != trade[j][0]]   # several offices of one kind share one sign
+            return out
+        return f
     def wall_ctx(k):
         me = info[k]; p = bp[k]; front = main[me["edge"]] if main else None
         def f(a, b, n, L, style):
             m = (a+b)/2; probe = Point(m + n*1.3); near = [j for j in btree.query(probe) if j != k and bp[j].contains(probe)]
             if near or L < 1.2: return B.BLANK
             if style == B.GARAGE: 
-                q = front["g"].interpolate(front["g"].project(probe)); v = np.array([q.x-m[0], q.y-m[1]]); v /= np.linalg.norm(v)+1e-9; return B.FRONT if v@n > .7 else B.BLANK
+                q = front["g"].interpolate(front["g"].project(probe)); v = np.array([q.x-m[0], q.y-m[1]]); v /= np.linalg.norm(v)+1e-9; return B.FRONT if v@n > .7 and me["lead"] else B.BLANK
             hit = line_tree.query(LineString([m+n*.5, m+n*30]), predicate="intersects"); 
             if len(hit) or shapely.contains_xy(PARK, *(m+n*4)):
                 if style in (B.MIXED_BRICK, B.STRIP) and L > 3.2: return B.SHOP if len(hit) or shapely.contains_xy(PARK, *(m+n*8)) else B.WINDOWS
-                if len(hit): return B.FRONT
+                if len(hit): return B.FRONT if me["lead"] else B.WINDOWS
             return B.WINDOWS
         return f
     kitblock = shapely.union_all([ASPH.buffer(.15), BU, WAT, R["drive"], R["walk"]]); shapely.prepare(kitblock)
@@ -329,10 +365,10 @@ def build(area_file, cell=None, out=None, quiet=False):
         kitrows = defaultdict(list); q, roof, sol = Quads(), Quads(), Quads(); fq, fr = Quads(), Quads()
         for k in bycell.get(cc, []):
             p = bp[k]; I = info[k]; c = p.centroid; ys = T.h(*np.asarray(p.exterior.coords).T); base = float(ys.min())+KERB
-            wf = wall_ctx(k); geo = B.build(q, roof, sol, p, base, I["h"], I["style"], I["seed"], {"wall": wf})
+            wf = wall_ctx(k); geo = B.build(q, roof, sol, p, base, I["h"], I["style"], I["seed"], {"wall": wf, "roof": I["roof"], "tenants": tenants(k)}, fit=I["fit"])
             if geo:
                 for kk, rows in kit.dress(p, I, base, wf, geo, lambda x, z, r_: not kitblock.intersects(Point(x, z).buffer(r_, 3)), rng_for(A.seed, "kit", round(c.x, 1), round(c.y, 1))).items(): kitrows[kk] += rows
-            if p.area > 34: B.build(fq, fr, None, p, base, I["h"], I["style"], I["seed"], {}, far=True)
+            if p.area > 34: B.build(fq, fr, None, p, base, I["h"], I["style"], I["seed"], {"roof": I["roof"]}, far=True, fit=I["fit"])
         for nm, m in (("walls", q), ("roofs", roof)):
             if m.k: p, nr, i, uv, u2, c = m.arrays(); W.mesh(nm, p-o, nr, i, uv, u2, c)
         dk = shapely.clip_by_rect(deck, *bx) if rails else None

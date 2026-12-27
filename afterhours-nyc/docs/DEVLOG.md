@@ -1,5 +1,11 @@
 # Development log
 
+## 2026-12-27, measured neighbourhood
+- **The survey has no building class.** Classes 17 and 18 are plain and ground points from overlapping flight strips, not bridges and noise. Roofs are found by fitting flat, gable and hip shapes inside each footprint, and splitting it where one shape does not explain the points.
+- **One metre off.** The survey uses NAD83 and the outlines WGS84. Sliding one over the other gave the shift.
+- **Slopes looked too pale.** A roof facing a low November sun is lit about 1.6 times as strongly as the road used for calibration, so the colour is divided by that.
+- **A parked car on the centre line.** Fewer random trees changed the random sequence and exposed it: kerb parking ignored tight bends. Cars now keep 2 m from every centre line.
+
 ## 2026-12-27, visual overhaul
 - **Black wood.** Fences, trunks and poles were almost black in daylight. A row of props beside a plain box of the same colour showed them eight times too dark. The engine had converted linear colours from sRGB a second time.
 - **Invisible trails.** Trail3D has its own vertex layout for camera-facing ribbons and needs an explicit bounding box when its material is custom.

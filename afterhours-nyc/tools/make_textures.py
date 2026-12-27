@@ -16,14 +16,16 @@ def worley(n, seed, nth=0):
 # noise: R broad fBm, G fine fBm, B crack network, A white
 w = worley(46, 5); edge = w[1]-w[0]; warp = band(4, 60, 9, -1.2)*5; ii = (np.arange(N)[:, None]+warp.astype(int)) % N; jj = (np.arange(N)[None]+np.roll(warp, 300, 0).astype(int)) % N; crack = np.clip(1-edge[ii, jj]/2.2, 0, 1)
 Image.fromarray(np.dstack([u8(.5+.2*band(1, 24, 1, -1.4)), u8(.5+.2*band(8, 256, 2, -1.0)), u8(crack), u8(R.random((N, N)))]), "RGBA").save(O/"noise.png")
-# fictional shop signs, 4 x 8 atlas. All names invented.
+# fictional shop signs, 4 x 16 atlas. All names invented; tools/world_builder/shops.py says which business type each one suits.
 names = ["CORNER DELI", "NIGHT OWL DINER", "LUCKY 7 LAUNDROMAT", "SAL & SONS TIRE", "GOLDEN WOK", "AVENUE PHARMACY", "BLUE LINE BARBER", "EZ CHECK CASHING", "HARBOR SEAFOOD", "MIKE'S AUTO GLASS", "NAILS ON CENTRAL", "PIZZERIA AMATO", "FIRST STOP LIQUOR", "PARKWAY HARDWARE", "SUNRISE BAGELS", "KINGFISHER TAX",
- "ROYAL FABRICS", "DOLLAR JUNCTION", "TAQUERIA EL FARO", "STAR CLEANERS", "ISLAND MUFFLER", "VILLAGE FLORIST", "CEDAR DENTAL", "PHONE DOCTOR", "BAY RIDGE BAKERY", "JADE GARDEN", "TOP CUT MEATS", "UNITY TRAVEL", "OPEN 24 HOURS", "LENNOX OPTICAL", "GRAND FURNITURE", "BYTE REPAIR"]
+ "ROYAL FABRICS", "DOLLAR JUNCTION", "TAQUERIA EL FARO", "STAR CLEANERS", "ISLAND MUFFLER", "VILLAGE FLORIST", "CEDAR DENTAL", "PHONE DOCTOR", "BAY RIDGE BAKERY", "JADE GARDEN", "TOP CUT MEATS", "UNITY TRAVEL", "OPEN 24 HOURS", "LENNOX OPTICAL", "GRAND FURNITURE", "BYTE REPAIR",
+ "TRIDENT INSURANCE", "HEARTH REALTY", "OAKLEY & RUNE LAW", "WILLOW MEDICAL", "SILVER SHEARS SALON", "MERIDIAN BANK", "FULL TANK GAS", "PRIME LANE MOTORS", "IRON YARD GYM", "LOTUS DAY SPA", "CLOVER CAFE", "GEM & BAND JEWELERS", "THREAD HOUSE", "NORTHSTAR FREIGHT", "HARVEST MARKET", "SPICE ROUTE GRILL",
+ "TIDEWATER TAVERN", "LITTLE ACORNS SCHOOL", "BLUEBIRD PRINTING", "SWIFT PARCEL", "ANCHOR LOCK & KEY", "SMOKE RING TOBACCO", "BALANCE THERAPY", "PAWS & CO", "KITE STREET TOYS", "BRIGHTSIDE ELECTRIC", "SUMMIT DANCE", "EVERGREEN SUPPLY", "GRACE HALL", "MAPLE FUNERAL HOME", "COMET CAR WASH", "ATLAS RENTALS"]
 pal = [((150, 28, 24), (250, 240, 215)), ((18, 42, 84), (245, 235, 200)), ((230, 226, 214), (150, 25, 25)), ((22, 78, 52), (245, 240, 220)), ((28, 28, 30), (245, 190, 60)), ((226, 180, 40), (30, 24, 20)), ((232, 230, 224), (20, 60, 120)), ((70, 26, 60), (240, 230, 235))]
 fonts = [f for f in ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf") if Path(f).exists()]
-W, H = 512, 128; A = Image.new("RGB", (W*4, H*8))
+W, H = 512, 128; A = Image.new("RGB", (W*4, H*16))
 for i, s in enumerate(names):
-    bg, fg = pal[(i*5) % 8]; im = Image.new("RGB", (W, H), bg); d = ImageDraw.Draw(im); size = 84
+    bg, fg = pal[(i*5+i//32*3) % 8]; im = Image.new("RGB", (W, H), bg); d = ImageDraw.Draw(im); size = 84
     while True:
         f = ImageFont.truetype(fonts[i % len(fonts)], size); b = d.textbbox((0, 0), s, font=f)
         if b[2]-b[0] < W-44: break

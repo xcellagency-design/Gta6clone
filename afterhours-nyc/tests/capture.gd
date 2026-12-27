@@ -27,6 +27,7 @@ const SHOTS := {
 	"residential_day": {"street": "North Grove Street", "near": [0, 0], "sky": "day"}, "residential": {"street": "North Grove Street", "near": [0, 0]},
 	"sunrise": {"street": "West Sunrise Highway", "near": [-300, 600]}, "sunrise_day": {"street": "West Sunrise Highway", "near": [-300, 600], "sky": "overcast"},
 	"telemetry": {"drive": 3.0, "tele": true, "sky": "overcast"}, "aerial": {"sky": "day", "aerial": true, "hud": false}, "aerial_night": {"aerial": true, "hud": false},
+	"roofs_spawn": {"sky": "day", "hud": false, "eye": [-20, 34, -45], "look": [70, 0, 60]}, "roofs_south": {"street": "Rockaway Avenue", "near": [300, 700], "sky": "day", "hud": false, "eye": [-20, 34, -45], "look": [70, 0, 60]},
 }
 var out := "builds/shots"
 

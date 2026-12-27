@@ -1,8 +1,9 @@
 {
  "area": "proving_ground",
+ "building_sections": 23,
  "buildings": 23,
  "buildings_dropped_overlapping_road": 0,
- "bytes": 667984,
+ "bytes": 668269,
  "cell_size_m": 128,
  "cells": 96,
  "checks": {
@@ -32,6 +33,13 @@
   "tree": 1487
  },
  "road_km": 4.15,
+ "roof_sections_coloured": {
+  "laser_return": 0,
+  "photo": 0
+ },
+ "roof_shapes": {
+  "unmeasured": 23
+ },
  "signal_junctions": 1,
  "styles": {
   "apartment": 1,
@@ -43,7 +51,7 @@
   "vinyl house": 11,
   "warehouse": 1
  },
- "tris": 30006,
+ "tris": 30030,
  "tris_far": 286,
  "tris_max_cell": 2157
 }

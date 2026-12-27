@@ -1,8 +1,9 @@
 {
  "area": "valley_stream",
+ "building_sections": 6746,
+ "building_sections_dropped_overlapping_road": 1,
  "buildings": 5374,
- "buildings_dropped_overlapping_road": 1,
- "bytes": 29232594,
+ "bytes": 29470390,
  "cell_size_m": 128,
  "cells": 224,
  "checks": {
@@ -14,9 +15,11 @@
  },
  "edges": 1316,
  "height_provenance": {
-  "derived": 3728,
-  "documented": 81,
-  "estimated": 1565
+  "derived": 264,
+  "documented": 24,
+  "estimated": 71,
+  "lidar": 4326,
+  "lidar_approximate": 689
  },
  "junctions": 303,
  "nodes": 982,
@@ -24,7 +27,7 @@
  "props": {
   "bench": 12,
   "bus_stop": 37,
-  "car": 4088,
+  "car": 4107,
   "drain": 1203,
   "hydrant": 25,
   "lamp": 229,
@@ -34,22 +37,33 @@
   "pole_lamp": 780,
   "signal": 141,
   "stop": 243,
-  "tree": 8595
+  "tree": 5350
  },
  "road_km": 64.62,
+ "roof_sections_coloured": {
+  "laser_return": 1155,
+  "photo": 1457
+ },
+ "roof_shapes": {
+  "flat": 1671,
+  "gable": 4089,
+  "hip": 627,
+  "unmeasured": 359
+ },
  "signal_junctions": 46,
  "styles": {
-  "apartment": 7,
-  "brick house": 818,
+  "apartment": 15,
+  "brick house": 808,
   "garage": 1669,
-  "institutional": 24,
-  "mixed-use brick": 38,
-  "strip commercial": 364,
-  "stucco house": 554,
-  "vinyl house": 1872,
-  "warehouse": 28
+  "institutional": 31,
+  "mixed-use brick": 169,
+  "office": 3,
+  "strip commercial": 227,
+  "stucco house": 570,
+  "vinyl house": 1870,
+  "warehouse": 12
  },
- "tris": 829158,
- "tris_far": 70065,
- "tris_max_cell": 12126
+ "tris": 852599,
+ "tris_far": 70654,
+ "tris_max_cell": 12184
 }

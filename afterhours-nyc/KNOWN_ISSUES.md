@@ -5,9 +5,12 @@
 
 **World**
 - A few unnamed service alleys are flawed: 7 sampled points pass through a building and 21 lack their own paving. Named streets have none.
-- Building heights are mostly machine-derived or estimated. Facades are generated and do not match real buildings.
+- Roofs and trees follow a 2014 survey: anything built, raised, felled or planted since is wrong. 359 buildings could not be fitted: 288 keep a height from the map data and 71 a guess. 689 fits are approximate (dormers, or a tree overhead).
+- Dormers, porches and bay windows are not reconstructed. **Walls, doors, windows, materials and colours are generated and do not match the real buildings.** Matching them needs openly licensed street photos.
+- Roof colours exist only where the 2012 photos reach (southern third); other pitched roofs have a generated colour.
+- Business types come from map data that may be out of date. About a fifth of them have no matching sign.
+- The railway viaduct has a bare deck without tracks.
 - One building was dropped because its footprint overlapped a road.
-- Some trees stand in rows where the data has only a wooded area.
 
 **Car and driving**
 - The cockpit has no driver, hands or mirror reflections; its map screen is a fixed picture.

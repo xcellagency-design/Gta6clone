@@ -13,6 +13,6 @@ Every asset is original output of a script here unless noted. No AI image, model
 | `assets/textures/pbr/*.png` | `tools/make_pbr.py`, `tools/make_car_maps.py` | Project | Procedural |
 | `assets/audio/*.wav` | `tools/make_audio.py` | Project | Placeholder; synthesised, not yet heard |
 | `assets/fonts/BarlowCondensed-*` | The Barlow Project Authors | SIL OFL 1.1 | Final |
-| `data/geo/valley_stream/source` | Overture 2026-12-16.0, USGS 3DEP; see `provenance.json` | ODbL; public domain | Source extract |
+| `data/geo/valley_stream/source` | Overture 2026-12-16.0, USGS 3DEP terrain and 2014 laser survey, NOAA aerial photos of 2012 (colours only); see `provenance.json` | ODbL; public domain; NOAA open data | Source extract |
 | `data/world/valley_stream` | `tools/world_builder` | ODbL (derived database) | Generated |
 | `data/geo/proving_ground`, `data/world/proving_ground` | Authored here | Project | Fictional |

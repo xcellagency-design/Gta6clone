@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0 - 2026-12-27: the real neighbourhood
+- **Measured roofs:** 5,015 of 5,374 buildings take wall height, roof shape (flat, gable, hip), ridge direction and separate wings from the USGS aerial laser survey of 2014. Against the raw laser points the typical roof error falls from 1.84 m to 0.24 m.
+- **Real trees:** 5,350 trees stand where the survey found them, at their surveyed height and crown width. They replace 8,595 randomly placed ones.
+- **Roof colours:** taken from public-domain NOAA aerial photos where those reach (the southern third), and from laser return strength for other flat roofs.
+- **Shop signs match the trade:** a bay shows a sign for the kind of business the map data records there. All names are still invented; the sign sheet grew from 32 to 64.
+- Halls and churches with pitched roofs are no longer dressed as metal sheds.
+- Fixed: a car parked at the kerb of a tight bend could stand on the centre line.
+- New tools: `fetch_lidar.py`, `fetch_photo.py`, `measure_buildings.py`, `check_world.py` in `tools/gis`.
+
 ## 0.3.0 - 2026-12-27: living streets
 - **Traffic:** up to 44 cars follow the real street graph. They keep their distance, obey signals and stop signs, give way at junctions, indicate, brake for you, sound the horn and drive round a blocked lane. Hit one and it becomes a free body with real mass.
 - **Pedestrians:** up to 30 people in five original body types walk the pavements, cross with the signals or in a gap, jump out of the way, carry umbrellas in rain, and get up again if knocked down.
