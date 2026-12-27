@@ -43,7 +43,7 @@ func _shoot(n: String, s: Dictionary) -> void:
 		m._spin = false; if s.has("bare"): m.layer.visible = false
 		if s.has("yaw"): m._yaw = s.yaw; if s.get("lit", false): m.visual.set_lights(true)
 		if s.has("near"): m.set_process(false); m.cam.position = Vector3(sin(s.yaw) * s.near, 0.85, 0.5 + cos(s.yaw) * s.near); m.cam.look_at(Vector3(0, 0.5, 1.2))
-		get_viewport().disable_3d = false; await _frames(4); await _save(n); m.queue_free(); await _frames(2); return
+		get_viewport().disable_3d = false; RenderingServer.render_loop_enabled = true; await _frames(4); await _save(n); m.queue_free(); await _frames(2); return
 	Session.area = s.get("area", "valley_stream"); Session.activity = s.get("race", "free"); Session.weather = s.get("sky", "after_rain")
 	var d: Drive = load("res://game/world/drive.tscn").instantiate(); add_child(d)
 	d.input.set_physics_process(false)

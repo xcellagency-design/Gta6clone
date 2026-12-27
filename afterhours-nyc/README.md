@@ -5,6 +5,11 @@ real Valley Stream, New York, around North Central Avenue.
 
 ![Night race on North Central Avenue](docs/screenshots/race.jpg)
 
+| | |
+|---|---|
+| ![A street by day](docs/screenshots/residential_day.jpg) | ![Shops at night](docs/screenshots/shop_night.jpg) |
+| ![Grass and leaves](docs/screenshots/grass_day.jpg) | ![Garage](docs/screenshots/garage.jpg) |
+
 **What you can do now:** drive one original car around the neighbourhood or a proving ground, race
 AI opponents in three events, earn money, fit parts, tune and paint the car, change the weather, and
 save progress. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for what is tested and what is missing.

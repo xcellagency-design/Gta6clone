@@ -30,7 +30,7 @@ func _room() -> void:
 	var we := WorldEnvironment.new(); we.environment = e; add_child(we)
 	var f := MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2(26, 26); f.mesh = p; f.material_override = Materials.surface("concrete", Color(0.045, 0.044, 0.042), 2.4, {"roughness": 0.42, "relief": 0.5}); add_child(f)
 	for w in [[Vector3(0, 2.4, -7.5), 0.0, 26.0], [Vector3(-9, 2.4, 0), PI / 2, 26.0], [Vector3(9, 2.4, 0), -PI / 2, 26.0], [Vector3(0, 2.4, 9), PI, 26.0]]:
-		var q := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(w[2], 4.8, 0.2); q.mesh = b; q.position = w[0]; q.rotation.y = w[1]; var mt := StandardMaterial3D.new(); mt.albedo_texture = Materials.tex("brick"); mt.albedo_color = Color(0.40, 0.33, 0.30); mt.uv1_triplanar = true; mt.uv1_scale = Vector3(1, 1.5, 1); mt.roughness = 0.9; q.material_override = _brick(); add_child(q)
+		var q := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(w[2], 4.8, 0.2); q.mesh = b; q.position = w[0]; q.rotation.y = w[1]; q.material_override = Materials.surface("brick", Color(0.050, 0.049, 0.047), 0.96); add_child(q)
 	for x in [-6.5, 6.5]: var o := OmniLight3D.new(); o.position = Vector3(x, 1.9, 2.0); o.omni_range = 12.0; o.light_energy = 1.6; o.light_specular = 0.0; o.light_color = Color(1.0, 0.93, 0.84); add_child(o)
 	for z in [-3.2, 0.0, 3.2]: # overhead tubes: visible fixture plus a matching area-style light
 		var t := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(5.2, 0.05, 0.16); t.mesh = b; t.position = Vector3(0, 3.7, z); var em := StandardMaterial3D.new(); em.emission_enabled = true; em.emission = Color(1.0, 0.95, 0.88); em.emission_energy_multiplier = 4.0; t.material_override = em; t.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(t)
@@ -45,9 +45,6 @@ static func _studio() -> Sky:
 			if y > 16 and y < 40: v += 2.6 * smoothstep(0.30, 0.22, u)
 			img.set_pixel(x, y, Color(v, v * 0.97, v * 0.92))
 	var m := PanoramaSkyMaterial.new(); m.panorama = ImageTexture.create_from_image(img); var s := Sky.new(); s.sky_material = m; return s
-
-static func _brick() -> StandardMaterial3D:
-	var m := StandardMaterial3D.new(); m.albedo_color = Color(0.24, 0.235, 0.23); m.roughness = 0.85; return m
 
 func _process(dt: float) -> void:
 	if _spin: _yaw += dt * 0.05

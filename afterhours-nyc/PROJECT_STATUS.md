@@ -18,7 +18,7 @@ images were inspected. "Performance verified" needs a real GPU, so nothing rende
 | PBR materials, facades with rooms, instanced building parts | Tested (structure), visually verified |
 | Raymarched clouds, inverse-square lights, bounce light | Visually verified |
 | Grass and leaves around the camera | Tested, visually verified |
-| Spray, smoke, sparks, exhaust, steam, rain splashes, light trails | Tested that they switch on and off; SMOKE_LINE |
+| Spray, smoke, sparks, exhaust, steam, rain splashes, light trails | Tested that they switch on and off; spray, smoke, skid marks, sparks and tail-lamp light visually verified; the rest not inspected closely |
 | Weather: 6 presets | After rain, rain, dusk, overcast and day visually verified |
 | Sound | Implemented; **never listened to** |
 | Linux build | Exported; race start visually verified |

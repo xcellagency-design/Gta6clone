@@ -11,6 +11,16 @@ func _textures() -> void:
 		var t = load("res://assets/textures/pbr/%s.jpg" % n); ok = ok and t is TextureLayered and t.get_layers() == Materials.LAYERS.size() and t.has_mipmaps(); sizes.append(t.get_width() if t else 0)
 	check(ok, "PBR arrays hold %d layers with mipmaps, %s px" % [Materials.LAYERS.size(), sizes])
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/textures/pbr/layers.json")); check(Materials.LAYERS.all(func(n): return d.has(n) and d[n].mean.size() == 3), "every layer has a mean colour")
+	var used := {}; var missing := []; var call := RegEx.create_from_string("\\btex\\(\"([^\"]+)\"\\)")
+	for f in _scripts("res://game"): for m in call.search_all(FileAccess.get_file_as_string(f)): used[m.get_string(1)] = true
+	for n in used: if not ResourceLoader.exists("res://assets/textures/%s.png" % n): missing.append(n)
+	check(used.size() >= 8 and missing.is_empty(), "%d textures named in scripts exist, missing %s" % [used.size(), missing])
+
+static func _scripts(dir: String) -> Array:
+	var out := []
+	for f in DirAccess.get_files_at(dir): if f.ends_with(".gd"): out.append(dir + "/" + f)
+	for d in DirAccess.get_directories_at(dir): out.append_array(_scripts(dir + "/" + d))
+	return out
 
 ## A parameter that no longer exists in its shader is silently ignored by the engine, so look for it.
 func _shaders() -> void:

@@ -19,7 +19,6 @@
 - Every texture is synthesised by script. They are detailed but not photo scans.
 - Clouds are drawn at half resolution and show a faint grain at their edges.
 - Grass ends 20 m from the camera at medium quality, 34 m at high; low quality has none.
-- Leaves close to a street lamp are too bright.
 - The new visuals cost more GPU time than 0.1.0 and **nobody has measured how much**. Use Settings, Quality, Low if it runs slowly.
 - No motion blur, traffic, pedestrians or signal-controlled cars. Traffic lights are scenery.
 - Godot reports a few cached resources at exit. Harmless so far.
