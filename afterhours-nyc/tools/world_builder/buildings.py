@@ -75,7 +75,7 @@ def rect_decompose(poly, limit=4):
 def build(q, roof, solid, poly, base, h, style, seed, ctx, far=False):
     """Append one building. base = ground elevation, h = roof apex height above ground (gabled) or parapet top."""
     poly = orient(poly.simplify(.9 if far else .12), 1.0)
-    if poly.is_empty or poly.geom_type != "Polygon" or poly.area < 6: return
+    if poly.is_empty or poly.geom_type != "Polygon" or poly.area < 6: return None
     rs = seed / 255.0; pitched = style in HOUSES or (style == GARAGE and poly.area < 60)
     dec = rect_decompose(poly, 1 if far else 4) if pitched else None
     if pitched and dec:
@@ -92,12 +92,12 @@ def build(q, roof, solid, poly, base, h, style, seed, ctx, far=False):
         q.quad((b[0], y0, b[1]), (b[0], top, b[1]), (a[0], top, a[1]), (a[0], y0, a[1]), (n[0], 0, n[1]),
                [(0, y0-base), (0, top-base), (L, top-base), (L, y0-base)], (L, eave), col)
         if solid is not None: solid.quad((b[0], y0, b[1]), (b[0], top, b[1]), (a[0], top, a[1]), (a[0], y0, a[1]), (n[0], 0, n[1]), [(0, 0)]*4)
-    rc = (style/255, rs, 0, 0)
+    rc = (style/255, rs, 0, 0); geo = {"eave": float(eave), "floors": floors, "pitched": bool(pitched and dec), "gutters": [], "ridge": None}
     if not (pitched and dec):
         for p in polys(poly):
             t = triangulate(p)
             if t: roof.poly(t[0], t[1], y1 + (0 if not far else .5), rc)
-        return
+        return geo
     ang, o, rects = dec; ca, sa = math.cos(math.radians(ang)), math.sin(math.radians(ang)); W = lambda x, z: (o.x + (x-o.x)*ca - (z-o.y)*sa, o.y + (x-o.x)*sa + (z-o.y)*ca)
     ov = .32 if not far else .1
     for k, (x0, z0, x1, z1) in enumerate(rects):
@@ -109,10 +109,12 @@ def build(q, roof, solid, poly, base, h, style, seed, ctx, far=False):
         for side in (0, 1):
             ev = -ov if side == 0 else s+ov; a_, b_ = P(-ov, ev, yo), P(Lr+ov, ev, yo); c_, d_ = P(Lr+ov-hi if hip else Lr+ov, s/2, yb+r), P(hi-ov if hip else -ov, s/2, yb+r)
             n = np.cross(np.subtract(b_, a_), np.subtract(d_, a_)); n = n/np.linalg.norm(n); n = n if n[1] > 0 else -n
+            g0, g1 = P(-ov, ev, yo), P(Lr+ov, ev, yo); inw = np.subtract(P(Lr/2, s/2, yo), P(Lr/2, ev, yo)); geo["gutters"].append(((g0[0]+g1[0])/2, yo, (g0[2]+g1[2])/2, math.atan2(-inw[0], -inw[2]), Lr+2*ov))
             sl_len = math.hypot(s/2+ov, r+ov*sl); uv = [(0, 0), (0, sl_len), (Lr, sl_len), (Lr, 0)]
             v = [a_, d_, c_, b_]
             if np.dot(np.cross(np.subtract(v[1], v[0]), np.subtract(v[2], v[0])), n) > 0: v = v[::-1]; uv = uv[::-1]
             roof.quad(*v, tuple(n), uv, (1, 0), rc)
+        if k == 0: a_, b_ = P(Lr*(.30 if seed % 2 else .68), s*.5+min(.5, s*.12), yb+r), P(Lr, s*.5+min(.5, s*.12), yb+r); geo["ridge"] = (a_[0], a_[1], a_[2], math.atan2(b_[0]-a_[0], b_[2]-a_[2]))
         for e in (0, 1):
             ue = 0 if e == 0 else Lr
             if hip:
@@ -128,3 +130,4 @@ def build(q, roof, solid, poly, base, h, style, seed, ctx, far=False):
                 if np.dot(n, np.subtract(v[0], cen)) > 0: v = v[::-1]; uv = uv[::-1]
                 else: n = -n
                 q.tri(*v, tuple(n), uv, (s, eave), (style/255, rs, floors/255, BLANK/255))
+    return geo

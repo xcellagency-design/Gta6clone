@@ -1,5 +1,10 @@
 # Development log
 
+## 2026-12-27, visual overhaul
+- **Black wood.** Fences, trunks and poles were almost black in daylight. A row of props beside a plain box of the same colour showed them eight times too dark. The engine had converted linear colours from sRGB a second time.
+- **Invisible trails.** Trail3D has its own vertex layout for camera-facing ribbons and needs an explicit bounding box when its material is custom.
+- **Dark undersides.** The sky below the horizon was black, so shaded car panels and eaves were too. It now carries light bounced from the ground.
+
 ## 2026-12-27
 Built the pipeline, car, world, races and menus in one day.
 

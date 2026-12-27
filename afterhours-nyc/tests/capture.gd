@@ -4,6 +4,12 @@ extends Node
 ## Each shot: area, activity, weather, optional place [x, z, yaw], camera, seconds to drive.
 
 const SHOTS := {
+	"car_front": {"menu": true, "yaw": 0.62, "bare": true}, "car_rear": {"menu": true, "yaw": 3.75, "bare": true, "lit": true}, "car_nose": {"menu": true, "yaw": 0.25, "bare": true, "near": 3.4, "lit": true}, "cockpit_night": {"cam": "cockpit"},
+	"slide_day": {"draw": 26, "area": "proving_ground", "sky": "day", "drive": 2.4, "slide": 0.35, "eye": [3.4, 1.5, -7.0], "look": [0, 0.4, 0]}, "slide_night": {"draw": 26, "sky": "clear_night", "drive": 2.4, "slide": 0.35, "eye": [3.6, 1.4, -6.6], "look": [0, 0.4, 0]},
+	"spray": {"draw": 36, "sky": "night_rain", "drive": 5.0, "eye": [2.6, 1.0, -7.5], "look": [0, 0.5, 0]}, "spray_day": {"draw": 36, "sky": "overcast", "wet": 1.0, "drive": 5.0, "eye": [3.0, 1.1, -7.5], "look": [0, 0.5, 0]},
+	"house_day": {"street": "North Grove Street", "near": [0, 0], "sky": "day", "eye": [-4.0, 1.7, 3.0], "look": [-13, 1.9, 13]}, "house_night": {"street": "North Grove Street", "near": [0, 0], "eye": [-4.0, 1.7, 3.0], "look": [-13, 1.9, 13]},
+	"shop_day": {"street": "Rockaway Avenue", "near": [300, 500], "sky": "overcast", "eye": [-1.0, 1.7, 4.0], "look": [-13, 2.0, 12]}, "shop_night": {"street": "Rockaway Avenue", "near": [300, 500], "eye": [-1.0, 1.7, 4.0], "look": [-13, 2.0, 12]},
+	"grass_day": {"street": "North Grove Street", "near": [0, 0], "sky": "day", "eye": [-4.6, 0.75, -1.0], "look": [-6.2, 0.1, 6]}, "parked_day": {"street": "North Grove Street", "near": [0, 0], "sky": "day", "eye": [-0.5, 1.5, 3.0], "look": [3.0, 0.7, 9.0]},
 	"menu": {"menu": true}, "garage": {"menu": true, "page": "garage"}, "races": {"menu": true, "page": "races"},
 	"spawn_night": {}, "spawn_day": {"sky": "overcast"}, "spawn_clear": {"sky": "day"},
 	"drive_night": {"drive": 4.0}, "drive_rain": {"sky": "night_rain", "drive": 3.0}, "dusk": {"sky": "dusk", "drive": 2.5},
@@ -30,11 +36,14 @@ func _ready() -> void:
 	get_tree().quit()
 
 func _shoot(n: String, s: Dictionary) -> void:
-	get_viewport().disable_3d = true  # software rendering is slow: draw 3D only for the frames that make the picture
+	get_viewport().disable_3d = true; RenderingServer.render_loop_enabled = false  # software rendering is slow: draw 3D only for the frames that make the picture
 	if s.has("menu"):
 		var m: Node = load("res://game/ui/main_menu.tscn").instantiate(); add_child(m)
 		if s.has("page"): m.call(s.page)
-		m._spin = false; get_viewport().disable_3d = false; await _frames(4); await _save(n); m.queue_free(); await _frames(2); return
+		m._spin = false; if s.has("bare"): m.layer.visible = false
+		if s.has("yaw"): m._yaw = s.yaw; if s.get("lit", false): m.visual.set_lights(true)
+		if s.has("near"): m.set_process(false); m.cam.position = Vector3(sin(s.yaw) * s.near, 0.85, 0.5 + cos(s.yaw) * s.near); m.cam.look_at(Vector3(0, 0.5, 1.2))
+		get_viewport().disable_3d = false; await _frames(4); await _save(n); m.queue_free(); await _frames(2); return
 	Session.area = s.get("area", "valley_stream"); Session.activity = s.get("race", "free"); Session.weather = s.get("sky", "after_rain")
 	var d: Drive = load("res://game/world/drive.tscn").instantiate(); add_child(d)
 	d.input.set_physics_process(false)
@@ -50,11 +59,23 @@ func _shoot(n: String, s: Dictionary) -> void:
 	if s.has("drive"):
 		var h := d.streamer.graph.nearest(Vector2(d.player.global_position.x, d.player.global_position.z)); if h: d.player.throttle = 1.0
 		await _ticks(int(s.drive * 120)); d.player.throttle = 0.6
+	if s.has("wet"): for c in [d.player] + d.rivals: c.wetness = s.wet; RenderingServer.global_shader_parameter_set("wetness", s.wet)
+	if s.has("slide"): d.player.throttle = 1.0; d.player.steer = s.get("steer", 0.9); d.player.handbrake = 1.0; await _ticks(int(s.slide * 120)); await _ticks(10)
 	if s.has("auto"): var ai := AiDriver.new(); ai.car = d.player; ai.line = d.race.line; ai.index = d.race.entrants[0].index; ai.skill = 0.97; ai.others = d.race.entrants.map(func(e): return e.car); d.race.add_child(ai); ai.active = true
 	if s.has("wait"): await _ticks(int(s.wait * 120))
 	if s.has("aerial"): d.camera.set_process(false); d.camera.global_position = d.player.global_position + Vector3(70, 95, 150); d.camera.look_at(d.player.global_position + Vector3(0, 0, -60)); d.camera.fov = 55; d.camera.set_physics_process(false)
-	get_viewport().disable_3d = false; await _frames(5); await _save(n); d.queue_free(); await _frames(2)
+	if s.has("eye"): d.camera.set_process(false); d.camera.set_physics_process(false); d.camera.fov = 58; d.camera.top_level = true; d.hud.root.visible = false
+	for i in (60 if s.has("eye") and not s.has("drive") else 0): await get_tree().process_frame   # let grass jobs finish
+	get_viewport().disable_3d = false; RenderingServer.render_loop_enabled = true
+	for i in s.get("draw", 0): _hold(d, s); await get_tree().process_frame   # GPU particles only advance on drawn frames
+	if s.has("eye"): _hold(d, s)
+	for i in 5:
+		if s.has("eye"): _hold(d, s)
+		await get_tree().process_frame
+	await _save(n); d.queue_free(); await _frames(2)
 
+func _hold(d: Drive, s: Dictionary) -> void:
+	var t := d.player.global_transform; t.basis = Basis(Vector3.UP, atan2(t.basis.z.x, t.basis.z.z)); d.camera.global_position = t * Vector3(s.eye[0], s.eye[1], s.eye[2]); d.camera.look_at(t * Vector3(s.look[0], s.look[1], s.look[2]))
 func _frames(n: int) -> void: for i in n: await get_tree().process_frame
 func _ticks(n: int) -> void: for i in n: await get_tree().physics_frame
 func _save(n: String) -> void:

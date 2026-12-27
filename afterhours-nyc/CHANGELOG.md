@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0 - 2026-12-27: visual overhaul
+- **Materials:** a 12-layer PBR texture library (colour, normal, occlusion, roughness, height) replaces flat colours on roads, walls, roofs, props and trees. Road parallax at high quality.
+- **Buildings:** recessed windows with rooms behind the glass, stocked shop interiors, shutters, garage doors, weathering. About 12 kinds of instanced parts: steps, porches, chimneys, gutters, fences, awnings, rooftop units, bins, shrubs, drains, manholes.
+- **Car:** 43,000-triangle coupe with projector headlamps, LED tail lamps, mesh grille, glowing brake discs, and a cockpit with working gauges and map screen.
+- **Sky and light:** raymarched clouds, inverse-square lamps and headlamps, light bounced from the ground.
+- **Ground cover:** grass blades and fallen leaves scattered around the camera on worker threads; they move in the car's wake.
+- **Effects:** lit flipbook smoke, tyre spray, droplets, exhaust, sparks, dust, leaves, rain splashes, manhole steam; Trail3D ribbons for tail lamps and wet tyre tracks.
+- Checks for textures, shaders, props, ground cover and effects (`tests/test_visual.gd`).
+- Fixed: wood, bark and lamp posts rendered nearly black because their linear colours were converted from sRGB twice.
+
 ## 0.1.0 - 2026-12-27
 - Vehicle model, original coupe, three handling presets, telemetry.
 - Valley Stream slice and proving ground built from open data; streaming with route prediction.

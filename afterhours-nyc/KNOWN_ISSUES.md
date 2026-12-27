@@ -10,10 +10,16 @@
 - Some trees stand in rows where the data has only a wooded area.
 
 **Car and driving**
-- The car's front is plain and the cockpit view has only a wheel and a dash slab.
+- The cockpit has no driver, hands or mirror reflections; its map screen is a fixed picture.
+- The plate and small lamps are hard to read at low resolution.
 - Kerbs are felt as steps because tyres touch at one point. There is no damage.
 - In tests an AI in the player's seat won both races from last place, so rivals may be too easy.
 
 **Presentation**
+- Every texture is synthesised by script. They are detailed but not photo scans.
+- Clouds are drawn at half resolution and show a faint grain at their edges.
+- Grass ends 20 m from the camera at medium quality, 34 m at high; low quality has none.
+- Leaves close to a street lamp are too bright.
+- The new visuals cost more GPU time than 0.1.0 and **nobody has measured how much**. Use Settings, Quality, Low if it runs slowly.
 - No motion blur, traffic, pedestrians or signal-controlled cars. Traffic lights are scenery.
 - Godot reports a few cached resources at exit. Harmless so far.

@@ -15,9 +15,14 @@ const PAINTS := {
 }
 var car: VehicleController
 var paint := ShaderMaterial.new()
-var _tail := StandardMaterial3D.new()
-var _rev := StandardMaterial3D.new()
-var _head := StandardMaterial3D.new()
+var _tail: ShaderMaterial
+var _rev: ShaderMaterial
+var _head: ShaderMaterial
+var _marker: ShaderMaterial
+var _glass: ShaderMaterial
+var _gauge: ShaderMaterial
+var _disc: ShaderMaterial
+var _heat := 0.0
 var _wheels: Array[Node3D] = []
 var _hubs: Array[Node3D] = []
 var _steering: Node3D
@@ -32,10 +37,8 @@ func setup(c: VehicleController, look: Dictionary, player := true) -> void:
 	car = c; is_player = player
 	var root: Node3D = (load(c.spec.mesh) as PackedScene).instantiate(); add_child(root)
 	paint.shader = preload("res://game/shaders/paint.gdshader"); paint.set_shader_parameter("noise_tex", Materials.tex("noise"))
-	for m: StandardMaterial3D in [_tail, _rev, _head]: m.roughness = 0.12; m.emission_enabled = true
-	_tail.albedo_color = Color(0.20, 0.006, 0.006); _tail.emission = Color(1.0, 0.035, 0.02)
-	_rev.albedo_color = Color(0.55, 0.55, 0.55); _rev.emission = Color(0.95, 0.97, 1.0)
-	_head.albedo_color = Color(0.6, 0.62, 0.65); _head.emission = Color(1.0, 0.95, 0.88)
+	_tail = _lens(0, Color(1.0, 0.03, 0.015), Color(0.30, 0.008, 0.008)); _rev = _lens(2, Color(0.95, 0.97, 1.0), Color(0.62, 0.62, 0.62)); _head = _lens(1, Color(1.0, 0.95, 0.88), Color(0.50, 0.53, 0.57)); _marker = _lens(2, Color(1.0, 0.36, 0.02), Color(0.62, 0.20, 0.01))
+	_glass = Materials._shader("glass", {"noise_tex": Materials.tex("noise")}); _gauge = Materials._shader("gauge", {"map": Materials.tex("pbr/gauge")}); _disc = Materials._shader("disc")
 	_skin(root)
 	_steering = root.find_child("steering_wheel", true, false)
 	if _steering: _steer_rest = _steering.basis
@@ -47,11 +50,11 @@ func setup(c: VehicleController, look: Dictionary, player := true) -> void:
 		var spin := Node3D.new(); hub.add_child(spin); _wheels.append(spin)
 	apply_look(look)
 	# one lamp per car. The player's carries a dipped-beam pattern (projectors need shadows on)
-	var s := SpotLight3D.new(); s.position = Vector3(0, 1.0, 2.3); s.rotation_degrees = Vector3(-6.0, 180.0, 0); s.spot_range = 95.0; s.spot_angle = 48.0; s.spot_angle_attenuation = 1.4; s.spot_attenuation = 0.5
-	s.light_color = Color(1.0, 0.94, 0.86); s.light_energy = 58.0 if player else 9.0; s.light_specular = 0.35; s.light_volumetric_fog_energy = 0.35; s.shadow_enabled = player; s.visible = false
+	var s := SpotLight3D.new(); s.position = Vector3(0, 1.0, 2.3); s.rotation_degrees = Vector3(-6.0, 180.0, 0); s.spot_range = 110.0; s.spot_angle = 48.0; s.spot_angle_attenuation = 1.2; s.spot_attenuation = 2.0
+	s.light_color = Color(1.0, 0.94, 0.86); s.light_energy = 2600.0 if player else 60.0; s.light_specular = 0.35; s.light_volumetric_fog_energy = 0.03; s.shadow_enabled = player; s.visible = false
 	if player: s.light_projector = _dipped_beam()
 	add_child(s); _beams.append(s)
-	_tail_light = OmniLight3D.new(); _tail_light.position = Vector3(0, 0.55, -2.95); _tail_light.light_color = Color(1.0, 0.05, 0.03); _tail_light.omni_range = 4.5; _tail_light.light_energy = 0.0; add_child(_tail_light)
+	_tail_light = OmniLight3D.new(); _tail_light.position = Vector3(0, 0.55, -2.95); _tail_light.light_color = Color(1.0, 0.05, 0.03); _tail_light.omni_range = 6.0; _tail_light.omni_attenuation = 2.0; _tail_light.light_energy = 0.0; add_child(_tail_light)
 
 ## Dipped-beam pattern: bright below a soft cut-off just under the horizon, two lobes, faint above, so
 ## a pale car or wall ahead is not blown out by light meant for the road.
@@ -63,21 +66,31 @@ static func _dipped_beam() -> ImageTexture:
 		for x in n:
 			var u := (x + 0.5) / n * 2.0 - 1.0; var v := (y + 0.5) / n * 2.0 - 1.0  # v down
 			var below := smoothstep(-0.10, 0.02, v); var lobes := maxf(exp(-pow((u - 0.17) / 0.34, 2.0)), exp(-pow((u + 0.17) / 0.34, 2.0)))
-			var near := 1.0 - 0.75 * smoothstep(0.08, 0.7, v)  # ease off on the road right at the bumper
-			var k := lerpf(0.05, 0.25 + 0.75 * lobes, below) * near; img.set_pixel(x, y, Color(k, k, k))
+			# light falls off with the square of distance, so like a real lens aim most of it far away:
+			# a ray further below the cut-off meets the road sooner and needs less
+			var near := minf(1.0, pow(0.055 / maxf(v + 0.02, 0.055), 1.25))
+			var k := sqrt(lerpf(0.012, 0.25 + 0.75 * lobes, below) * near); img.set_pixel(x, y, Color(k, k, k))
 	_beam_tex = ImageTexture.create_from_image(img); return _beam_tex
+
+static func _lens(unit: int, c: Color, plastic: Color) -> ShaderMaterial: return Materials._shader("lens", {"unit": unit, "color": c, "plastic": plastic, "power": 0.0})
 
 func _skin(n: Node) -> void:
 	if n is MeshInstance3D:
 		for i in n.mesh.get_surface_count():
 			var m: Material = n.mesh.surface_get_material(i); var id: String = m.resource_name if m else ""
+			var o: Material = null
 			match id:
-				"paint": n.set_surface_override_material(i, paint)
-				"taillight": n.set_surface_override_material(i, _tail)
-				"reverse": n.set_surface_override_material(i, _rev)
-				"headlight": n.set_surface_override_material(i, _head)
-				"glass":
-					var g := StandardMaterial3D.new(); g.albedo_color = Color(0.02, 0.025, 0.028, 0.72); g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; g.roughness = 0.04; g.metallic_specular = 0.9; n.set_surface_override_material(i, g)
+				"paint": o = paint
+				"taillight": o = _tail
+				"reverse": o = _rev
+				"projector": o = _head
+				"marker", "indicator": o = _marker
+				"glass": o = _glass
+				"gauge": o = _gauge
+				"disc": o = _disc
+				_: o = Materials.world("car_" + id)
+			if o: n.set_surface_override_material(i, o)
+		n.layers = 2  # the reflection probe looks at layer 1, so a car never mirrors itself
 	for c in n.get_children(): _skin(c)
 
 func apply_look(look: Dictionary) -> void:
@@ -90,6 +103,7 @@ func apply_look(look: Dictionary) -> void:
 		for c in _wheels[i].get_children(): c.free()
 		var n: Node3D = scene.instantiate(); _wheels[i].add_child(n)
 		if car.wheels[i].side < 0: n.rotation.y = PI
+		_skin(n)
 		for m in n.find_children("*", "MeshInstance3D"):
 			for s in m.mesh.get_surface_count():
 				if m.mesh.surface_get_material(s) and m.mesh.surface_get_material(s).resource_name == "rim": m.set_surface_override_material(s, rim)
@@ -97,7 +111,7 @@ func apply_look(look: Dictionary) -> void:
 func set_lights(on: bool) -> void:
 	lights_on = on
 	for b in _beams: b.visible = on
-	_head.emission_energy_multiplier = 5.0 if on else 0.0
+	_head.set_shader_parameter("power", 9.0 if on else 0.0); _marker.set_shader_parameter("power", 0.55 if on else 0.0); _gauge.set_shader_parameter("power", 0.9 if on else 0.35)
 
 func _physics_process(dt: float) -> void:
 	if car == null: return
@@ -108,7 +122,9 @@ func _physics_process(dt: float) -> void:
 	if _steering: _steering.basis = _steer_rest * Basis(Vector3.BACK, car.steer_angle * 9.0)
 	var braking := (car.brake if car.drive.gear >= 0 else car.throttle) > 0.05 or car.handbrake > 0.3 or not car.input_enabled
 	_glow = move_toward(_glow, 1.0 if braking else 0.0, dt * 12.0)
-	_tail.emission_energy_multiplier = (0.32 if lights_on else 0.0) + _glow * 3.2
-	_rev.emission_energy_multiplier = 4.0 if car.drive.gear < 0 else 0.0
+	_tail.set_shader_parameter("power", (0.55 if lights_on else 0.0) + _glow * 3.6)
+	_rev.set_shader_parameter("power", 4.0 if car.drive.gear < 0 else 0.0)
+	_heat = clampf(_heat + dt * (car.brake * absf(car.speed) * 0.0065 - _heat * 0.16), 0.0, 1.0); _disc.set_shader_parameter("heat", _heat)
+	if is_player: _gauge.set_shader_parameter("rpm", clampf(car.drive.rpm() / 8000.0, 0.0, 1.0)); _gauge.set_shader_parameter("speed", clampf(absf(car.speed) * 2.23694 / 160.0, 0.0, 1.0)); _glass.set_shader_parameter("speed", absf(car.speed))
 	_tail_light.light_energy = (0.05 if lights_on else 0.0) + _glow * 0.5
 	_tail_light.visible = _tail_light.light_energy > 0.01

@@ -2,7 +2,7 @@ extends Node3D
 ## Test entry point:  godot --headless --fixed-fps 60 res://tests/runner.tscn -- <suite> [args]
 ## Exit code is the number of failed checks. Each suite can run in its own process.
 
-const SUITES := {"unit": "res://tests/test_unit.gd", "vehicle": "res://tests/test_vehicle.gd", "world": "res://tests/test_world.gd", "game": "res://tests/test_game.gd"}
+const SUITES := {"unit": "res://tests/test_unit.gd", "vehicle": "res://tests/test_vehicle.gd", "world": "res://tests/test_world.gd", "game": "res://tests/test_game.gd", "visual": "res://tests/test_visual.gd"}
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()

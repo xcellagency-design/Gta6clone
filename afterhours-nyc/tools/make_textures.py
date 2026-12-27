@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Original tileable textures, synthesised from noise. No photographs, no third-party images."""
+"""Shared noise, shop signs and leaf cards. Surface materials come from make_pbr.py. Original tileable textures, synthesised from noise. No photographs, no third-party images."""
 import numpy as np
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -8,8 +8,6 @@ def band(lo, hi, seed, slope=0.0):
     r = np.random.default_rng(seed); f = np.fft.fftfreq(N)*N; k = np.hypot(*np.meshgrid(f, f)); a = np.where((k >= lo) & (k <= hi), np.maximum(k, 1)**slope, 0)
     x = np.fft.ifft2(a*np.exp(2j*np.pi*r.random((N, N)))).real; return (x-x.mean())/x.std()
 u8 = lambda x: (np.clip(x, 0, 1)*255+.5).astype(np.uint8)
-def normal(h, s):
-    dx = (np.roll(h, -1, 1)-np.roll(h, 1, 1))*s; dy = (np.roll(h, -1, 0)-np.roll(h, 1, 0))*s; n = np.stack([-dx, dy, np.ones_like(h)], -1); return n/np.linalg.norm(n, axis=-1, keepdims=True)*.5+.5
 def worley(n, seed, nth=0):
     r = np.random.default_rng(seed); p = r.random((n, 2))*N; best = np.full((3, N, N), 1e9); Y, X = np.mgrid[0:N, 0:N]
     for q in p:
@@ -18,14 +16,6 @@ def worley(n, seed, nth=0):
 # noise: R broad fBm, G fine fBm, B crack network, A white
 w = worley(46, 5); edge = w[1]-w[0]; warp = band(4, 60, 9, -1.2)*5; ii = (np.arange(N)[:, None]+warp.astype(int)) % N; jj = (np.arange(N)[None]+np.roll(warp, 300, 0).astype(int)) % N; crack = np.clip(1-edge[ii, jj]/2.2, 0, 1)
 Image.fromarray(np.dstack([u8(.5+.2*band(1, 24, 1, -1.4)), u8(.5+.2*band(8, 256, 2, -1.0)), u8(crack), u8(R.random((N, N)))]), "RGBA").save(O/"noise.png")
-# asphalt: normal + aggregate brightness (tile = 2 m)
-g = worley(900, 6); stone = np.clip(1-g[0]/14, 0, 1)**.7; tone = np.random.default_rng(3).random(900); fine = band(60, 420, 4, -.2); h = stone*.8+fine*.10
-n = normal(h, 1.1); Image.fromarray(np.dstack([u8(n[..., 0]), u8(n[..., 1]), u8(.5+.16*fine+.35*(stone-.5)), u8(stone)]), "RGBA").save(O/"asphalt.png")
-# brick: 8 courses x 4 bricks per 0.96 x 0.64 m; RG normal, B tone per brick, A mortar mask
-Y, X = np.mgrid[0:N, 0:N]; ch, bw = N/8, N/4; row = (Y//ch).astype(int); xs = (X+(row % 2)*bw/2) % N; col = (xs//bw).astype(int); fx = np.minimum(xs % bw, bw-xs % bw); fy = np.minimum(Y % ch, ch-Y % ch); m = np.clip((np.minimum(fx, fy)-5+band(20, 200, 7, -.5)*1.3)/5, 0, 1); t = np.random.default_rng(8).random((8, 4))[row, col]
-n = normal(m*2.2+band(40, 300, 11, -.4)*.16*m, .8); Image.fromarray(np.dstack([u8(n[..., 0]), u8(n[..., 1]), u8(t*.8+.1+.07*band(10, 200, 12, -.5)), u8(m)]), "RGBA").save(O/"brick.png")
-# shingles: 6 courses per 0.9 m
-ch, bw = N/6, N/5; row = (Y//ch).astype(int); xs = (X+(row*37 % 5)*bw*.31) % N; col = (xs//bw).astype(int); e = np.minimum(np.minimum(xs % bw, bw-xs % bw)/4, 1); v = (Y % ch)/ch; gr = band(80, 480, 14); t = np.random.default_rng(9).random((6, 5))[row, col]; h = v*3*e+gr*.12; n = normal(h, .7); Image.fromarray(np.dstack([u8(n[..., 0]), u8(n[..., 1]), u8(.25+.45*t+.1*gr), u8(np.clip(e*np.clip(v*8, .3, 1), 0, 1))]), "RGBA").save(O/"shingle.png")
 # fictional shop signs, 4 x 8 atlas. All names invented.
 names = ["CORNER DELI", "NIGHT OWL DINER", "LUCKY 7 LAUNDROMAT", "SAL & SONS TIRE", "GOLDEN WOK", "AVENUE PHARMACY", "BLUE LINE BARBER", "EZ CHECK CASHING", "HARBOR SEAFOOD", "MIKE'S AUTO GLASS", "NAILS ON CENTRAL", "PIZZERIA AMATO", "FIRST STOP LIQUOR", "PARKWAY HARDWARE", "SUNRISE BAGELS", "KINGFISHER TAX",
  "ROYAL FABRICS", "DOLLAR JUNCTION", "TAQUERIA EL FARO", "STAR CLEANERS", "ISLAND MUFFLER", "VILLAGE FLORIST", "CEDAR DENTAL", "PHONE DOCTOR", "BAY RIDGE BAKERY", "JADE GARDEN", "TOP CUT MEATS", "UNITY TRAVEL", "OPEN 24 HOURS", "LENNOX OPTICAL", "GRAND FURNITURE", "BYTE REPAIR"]

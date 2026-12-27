@@ -16,8 +16,8 @@ func setup(s: WorldStreamer, n: int, shadowed: int) -> void:
 	streamer = s; count = n; shadows = shadowed
 	s.cell_ready.connect(_on_cell); s.cell_unloaded.connect(func(k: Vector2i) -> void: _lamps.erase(k))
 	for i in count:
-		var l := SpotLight3D.new(); l.spot_range = 21.0; l.spot_angle = 68.0; l.spot_angle_attenuation = 0.7; l.spot_attenuation = 1.1; l.light_size = 0.12; l.light_specular = 0.7
-		l.rotation.x = -PI / 2; l.visible = false; l.shadow_enabled = i < shadows; l.shadow_blur = 1.4; l.light_volumetric_fog_energy = 0.6
+		var l := SpotLight3D.new(); l.spot_range = 30.0; l.spot_angle = 70.0; l.spot_angle_attenuation = 0.55; l.spot_attenuation = 2.0; l.light_size = 0.12; l.light_specular = 0.7
+		l.rotation.x = -PI / 2; l.visible = false; l.shadow_enabled = i < shadows; l.shadow_blur = 1.4; l.light_volumetric_fog_energy = 0.5
 		l.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(l); _pool.append(l)
 
 func _on_cell(k: Vector2i) -> void:
@@ -54,4 +54,4 @@ func update(cam: Vector3, forward: Vector3, night: float, dt: float) -> void:
 	for l in free: l.visible = false
 
 func _apply(l: SpotLight3D, q: Array, night: float) -> void:
-	l.light_energy = 11.0 * night * smoothstep(118.0, 85.0, sqrt(q[0]))
+	l.light_energy = 105.0 * night * smoothstep(118.0, 85.0, sqrt(q[0]))

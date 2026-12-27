@@ -1,0 +1,81 @@
+extends TestSuite
+## Structure behind the look, checked without a GPU: textures, shaders and their uniforms, prop
+## meshes, dressing rows, ground cover and the effect nodes. How it looks is judged from screenshots.
+
+func run() -> void:
+	_textures(); _shaders(); _props(); await _cover(); await _fx()
+
+func _textures() -> void:
+	var sizes := []; var ok := true
+	for n in ["albedo", "normal", "orh"]:
+		var t = load("res://assets/textures/pbr/%s.jpg" % n); ok = ok and t is TextureLayered and t.get_layers() == Materials.LAYERS.size() and t.has_mipmaps(); sizes.append(t.get_width() if t else 0)
+	check(ok, "PBR arrays hold %d layers with mipmaps, %s px" % [Materials.LAYERS.size(), sizes])
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/textures/pbr/layers.json")); check(Materials.LAYERS.all(func(n): return d.has(n) and d[n].mean.size() == 3), "every layer has a mean colour")
+
+## A parameter that no longer exists in its shader is silently ignored by the engine, so look for it.
+func _shaders() -> void:
+	var n := 0; var bad := []
+	for f in DirAccess.get_files_at("res://game/shaders"):
+		if not f.trim_suffix(".remap").ends_with(".gdshader"): continue
+		var s: Shader = load("res://game/shaders/" + f.trim_suffix(".remap")); n += 1
+		if s == null or s.code.is_empty(): bad.append(f)
+	check(n >= 20 and bad.is_empty(), "%d shaders load %s" % [n, bad])
+	for k in ["wetness", "night", "clock_s", "rain", "detail", "wake"]: check(ProjectSettings.has_setting("shader_globals/" + k), "global uniform " + k)
+	var names := []; var regex := RegEx.create_from_string("(?m)^\\s*\"(\\w+)\"(?:, \"(\\w+)\")*: ?return"); var loose := []
+	for m in regex.search_all(FileAccess.get_file_as_string("res://game/world/materials.gd")): names.append(m.get_string(1))
+	for k in names:
+		var mat := Materials.world(k); if mat is not ShaderMaterial: continue
+		var code: String = mat.shader.code + FileAccess.get_file_as_string("res://game/shaders/pbr.gdshaderinc") + FileAccess.get_file_as_string("res://game/shaders/ground_common.gdshaderinc")
+		for p in _params(mat): if not RegEx.create_from_string("uniform[^;]*\\b%s\\b" % p).search(code): loose.append(k + "." + p)
+	check(names.size() > 25 and loose.is_empty(), "%d materials set only parameters their shader has %s" % [names.size(), loose])
+
+static func _params(m: ShaderMaterial) -> Array:
+	var out := []
+	for p in m.get_property_list(): if p.name.begins_with("shader_parameter/") and m.get(p.name) != null: out.append(p.name.get_slice("/", 1))
+	return out
+
+func _props() -> void:
+	var lib := PropLibrary.shared(); lib.preload_all(); var tris := 0; var empty := []
+	for id in lib._mesh:
+		var m: ArrayMesh = lib._mesh[id]; var n := 0
+		for i in m.get_surface_count(): n += m.surface_get_array_index_len(i) / 3
+		tris += n; if n == 0 or m.get_aabb().size.length() < 0.05: empty.append(id)
+	check(lib._mesh.size() == PropLibrary.RANGE.size() + 3 + 3 + PropLibrary.PAIRED.size() and empty.is_empty(), "%d prop meshes, %d triangles %s" % [lib._mesh.size(), tris, empty])
+	for id in PropLibrary.CARS: var a := lib.mesh(id).get_aabb(); check(a.size.z > 3.6 and a.size.z < 6.2 and a.size.x > 1.6 and a.size.x < 2.4 and absf(a.position.y) < 0.12, "%s is car sized and stands on the ground: %s" % [id, a.size.snapped(Vector3.ONE * 0.01)])
+
+func _cover() -> void:
+	var w := WorldStreamer.new(); add_child(w); w.setup("valley_stream", true); w.set_focus(Vector3.ZERO, Vector3.ZERO); w.load_now(200.0); await ticks(2); var kinds := {}; var cell: WorldStreamer.Cell = null; var hang := 0; var n := 0
+	for c: WorldStreamer.Cell in w.cells.values():
+		if c.state != WorldStreamer.READY: continue
+		for k in c.data.props: kinds[k] = kinds.get(k, 0) + c.data.props[k].size() / 6
+		if cell == null and not c.cover.is_empty() and not c.cover.grass.is_empty(): cell = c
+		for k in ["stoop", "cond", "bin", "fence", "shrub", "manhole", "drain"]:
+			var r: PackedFloat32Array = c.data.props.get(k, PackedFloat32Array())
+			for i in range(0, r.size(), 6): n += 1; hang += int(absf(r[i + 1] - w.ground_height(c.key.x * w.cell_size + r[i], c.key.y * w.cell_size + r[i + 2])) > 0.45)
+	for k in ["stoop", "porch", "chimney", "gutter", "pipe", "fence", "awning", "hvac", "manhole", "shrub"]: check(kinds.get(k, 0) > 0, "%s near the centre: %d" % [k, kinds.get(k, 0)])
+	check(n > 100 and hang <= n / 100, "ground props stand on the ground (%d of %d off by more than 0.45 m)" % [hang, n])
+	if not check(cell != null, "cells keep their grass triangles"): return
+	var t0 := Time.get_ticks_usec(); var a := GroundCover.scatter(cell.key, cell.cover, 0); var ms := (Time.get_ticks_usec() - t0) / 1000.0; var b := GroundCover.scatter(cell.key, cell.cover, 0); var count := 0; var same := a.size() == b.size(); var up := true
+	for i in a.size(): same = same and a[i][3] == b[i][3]; count += a[i][3].size() / 12; up = up and a[i][3][5] > 0.0
+	check(same and up and count > 500, "ground cover is repeatable: %d instances in %d tiles, %.0f ms on a worker" % [count, a.size(), ms])
+	var g := GroundCover.new(); add_child(g); Settings.set_value("quality", 1); g.setup(w)
+	var until := Time.get_ticks_msec() + 4000   # worker threads run in real time
+	while Time.get_ticks_msec() < until and g._cells.values().filter(func(v): return v != null).size() < 2: g.update(Vector3.ZERO, 0.21); await get_tree().process_frame
+	for i in 60: g.update(Vector3.ZERO, 0.0); await get_tree().process_frame
+	check(g.instances > 1000, "%d cover instances placed around the camera" % g.instances)
+	for c: WorldStreamer.Cell in w.cells.values(): if c.state == WorldStreamer.READY: w._unload(c)
+	check(g.instances == 0 and g._cells.values().all(func(v): return v == null), "unloading cells removes their cover (%d left)" % g.instances)
+	g.queue_free(); w.queue_free(); await ticks(2)
+
+func _fx() -> void:
+	Settings.set_value("quality", 1); var spec := VehicleSpec.load_spec("halloran_vesper"); var floor_ := StaticBody3D.new(); var cs := CollisionShape3D.new(); cs.shape = WorldBoundaryShape3D.new(); floor_.add_child(cs); add_child(floor_)
+	var car := VehicleController.new(); car.configure(spec, VehicleSpec.load_preset("street")); add_child(car); car.place(Transform3D(Basis.IDENTITY, Vector3(0, 0.6, 0))); var f := VehicleFx.new(); car.add_child(f); f.setup(car); await ticks(60)
+	var tex := []
+	for g in f.find_children("*", "GPUParticles3D", true, false): if g.draw_pass_1 == null or g.process_material == null or g.draw_pass_1.surface_get_material(0) == null: tex.append(g.name)
+	check(tex.is_empty() and f._streaks.size() == 2 and f._tracks.size() == 2, "particle systems and trail ribbons are complete %s" % [tex])
+	car.wetness = 1.0; car.throttle = 1.0; await ticks(600); check(car.speed > 12.0, "test car is moving, %.0f m/s" % car.speed); check(f._spray.all(func(g): return g.emitting) and f._drops.emitting and not f._smoke[0].emitting, "wet road: spray and droplets, no smoke")
+	f.night = 1.0; await ticks(2); check(f._streaks[0].emitting and float(f._streak_mat.get_shader_parameter("strength")) > 0.0, "tail lamps draw trails at night"); f.night = 0.0; await ticks(2); check(not f._streaks[0].emitting, "and not by day")
+	car.wetness = 0.0; car.throttle = 0.0; car.handbrake = 1.0; car.steer = 0.8; var smoked := false
+	for i in 120: await ticks(1); smoked = smoked or f._smoke[0].emitting or f._smoke[1].emitting
+	check(smoked and f._next > 4 and not f._spray[0].emitting, "dry slide: tyre smoke and %d marks" % f._next)
+	Events.vehicle_impact.emit(car, 5.0); check(f._burst.emitting, "an impact throws sparks"); car.queue_free(); floor_.queue_free(); await ticks(2)

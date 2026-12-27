@@ -7,6 +7,8 @@ signal ready_to_drive
 var streamer := WorldStreamer.new()
 var sky: Atmosphere
 var lamps: StreetLights
+var cover: GroundCover
+var ambient: AmbientFx
 var player: VehicleController
 var look: VehicleVisual
 var input := PlayerInput.new()
@@ -28,6 +30,7 @@ func _ready() -> void:
 	if visuals:
 		streamer.props.preload_all(); Materials.setup_shared(); sky = Atmosphere.new(); add_child(sky); sky.apply(Session.weather)
 		lamps = StreetLights.new(); add_child(lamps); var q: int = Settings.get_value("quality"); lamps.setup(streamer, [10, 20, 28][q], [0, 1, 4][q])
+		cover = GroundCover.new(); add_child(cover); cover.setup(streamer); ambient = AmbientFx.new(); add_child(ambient); ambient.setup(streamer)
 		streamer.view_radius = [230.0, 330.0, 430.0][q]
 	var bar := Barriers.new(); add_child(bar); bar.setup(streamer, visuals)
 	if def: race = Race.new(); add_child(race); if not race.setup(def, streamer.graph, streamer.ground_height, visuals): race.queue_free(); race = null
@@ -68,7 +71,7 @@ func spawn(t: Transform3D, spec: Dictionary, preset: String) -> VehicleControlle
 func dress(c: VehicleController, l: Dictionary, is_player: bool) -> VehicleVisual:
 	var v := VehicleVisual.new(); c.add_child(v); v.setup(c, l, is_player); v.set_lights(Atmosphere.PRESETS[Session.weather].night > 0.3)
 	var a := VehicleAudio.new(); c.add_child(a); a.setup(c, is_player)
-	var f := VehicleFx.new(); c.add_child(f); f.setup(c); return v
+	var f := VehicleFx.new(); c.add_child(f); f.setup(c, is_player); return v
 
 func set_weather(id: String) -> void:
 	Session.weather = id; var p: Dictionary = Atmosphere.PRESETS.get(id, Atmosphere.PRESETS.after_rain)
@@ -80,7 +83,7 @@ func set_weather(id: String) -> void:
 	if _sound: _sound.city.volume_db = -30.0; _sound.rain.volume_db = linear_to_db(maxf(0.0001, p.rain * 0.30))
 
 func _on_setting(k: String) -> void:
-	if k == "quality" and sky: sky.apply_quality(); streamer.view_radius = [230.0, 330.0, 430.0][Settings.get_value("quality")]
+	if k == "quality" and sky: sky.apply_quality(); cover.apply_quality(); streamer.view_radius = [230.0, 330.0, 430.0][Settings.get_value("quality")]
 	elif k == "preset": player.preset = VehicleSpec.load_preset(Settings.get_value("preset"))
 
 func _physics_process(_dt: float) -> void:
@@ -91,7 +94,7 @@ func _physics_process(_dt: float) -> void:
 func _process(dt: float) -> void:
 	if player == null or not visuals: return
 	sky.follow(camera.global_position, player.linear_velocity, dt)
-	lamps.update(camera.global_position, -camera.global_basis.z, sky.night, dt)
+	lamps.update(camera.global_position, -camera.global_basis.z, sky.night, dt); cover.update(camera.global_position, dt); ambient.update(camera.global_position, player, sky, dt)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("cycle_weather"):

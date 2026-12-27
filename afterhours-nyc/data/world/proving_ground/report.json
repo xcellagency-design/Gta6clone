@@ -1,0 +1,49 @@
+{
+ "area": "proving_ground",
+ "buildings": 23,
+ "buildings_dropped_overlapping_road": 0,
+ "bytes": 667984,
+ "cell_size_m": 128,
+ "cells": 96,
+ "checks": {
+  "graph_components_main": [
+   9
+  ],
+  "ground_area_gap_m2": 0.01,
+  "max_road_grade_pct": 9.03
+ },
+ "edges": 12,
+ "height_provenance": {
+  "documented": 23
+ },
+ "junctions": 4,
+ "nodes": 10,
+ "playable_km2": 0.739,
+ "props": {
+  "car": 38,
+  "drain": 77,
+  "hydrant": 1,
+  "lamp": 112,
+  "manhole": 76,
+  "pole": 3,
+  "pole_lamp": 4,
+  "signal": 3,
+  "stop": 3,
+  "tree": 1487
+ },
+ "road_km": 4.15,
+ "signal_junctions": 1,
+ "styles": {
+  "apartment": 1,
+  "brick house": 2,
+  "institutional": 1,
+  "mixed-use brick": 4,
+  "strip commercial": 2,
+  "stucco house": 1,
+  "vinyl house": 11,
+  "warehouse": 1
+ },
+ "tris": 30006,
+ "tris_far": 286,
+ "tris_max_cell": 2157
+}

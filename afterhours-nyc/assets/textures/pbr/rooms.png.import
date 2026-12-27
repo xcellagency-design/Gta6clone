@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bc37d8ytvpvp5"
-path="res://.godot/imported/asphalt.png-65d02f885e1f46967698c29c730c68ed.ctex"
+uid="uid://m3vgkymdx8f1"
+path="res://.godot/imported/rooms.png-98d163174f7205395119f3d4ebf51b74.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/asphalt.png"
-dest_files=["res://.godot/imported/asphalt.png-65d02f885e1f46967698c29c730c68ed.ctex"]
+source_file="res://assets/textures/pbr/rooms.png"
+dest_files=["res://.godot/imported/rooms.png-98d163174f7205395119f3d4ebf51b74.ctex"]
 
 [params]
 

@@ -15,7 +15,7 @@ from shapely import affinity
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon, box, shape
 from shapely.ops import substring
 from shapely.strtree import STRtree
-from . import buildings as B
+from . import buildings as B, kit
 from .cellfile import CellWriter
 from .geom import TILE, Quads, Terrain, lines, polys, surface
 
@@ -262,6 +262,7 @@ def build(area_file, cell=None, out=None, quiet=False):
     x0, z0, x1, z1 = A.full; N = int((x1-x0)*(z1-z0)/90*A.cfg.get("tree_density", 1)); X = x0 + r.random(N)*(x1-x0); Zs = z0 + r.random(N)*(z1-z0); g_ok = shapely.contains_xy(R["grass"], X, Zs) & ~shapely.contains_xy(blocked, X, Zs) & ~shapely.contains_xy(pitch, X, Zs); inpk = shapely.contains_xy(pk, X, Zs); pr = r.random(N)
     for x, z, a, u in zip(X[g_ok], Zs[g_ok], inpk[g_ok], pr[g_ok]):
         if u < (.75 if a else .32): props["tree"].append((x, z, u*40, .7+.7*((u*997) % 1), int(u*4001) % 4, "raise"))
+    for k, rows in kit.street(main, None, lambda x, z: shapely.contains_xy(MARKR, x, z), rng_for(A.seed, "covers"), offset_pt).items(): props[k] += rows
     log("props", {k: len(v) for k, v in props.items()}, "wires", len(wires))
     # ---- viaduct
     deck = shapely.union_all([q.buffer(2.6, cap_style="flat") for q in rails]).buffer(2).buffer(-2) if rails else Polygon(); DH = 5.9
@@ -297,6 +298,7 @@ def build(area_file, cell=None, out=None, quiet=False):
                 if len(hit): return B.FRONT
             return B.WINDOWS
         return f
+    kitblock = shapely.union_all([ASPH.buffer(.15), BU, WAT, R["drive"], R["walk"]]); shapely.prepare(kitblock)
     stats = {"tris": 0, "bytes": 0, "tris_max_cell": 0, "tris_far": 0}; man = {}
     def prism(q, x, y, z, r_, h):
         c = [(x-r_, z-r_), (x+r_, z-r_), (x+r_, z+r_), (x-r_, z+r_)]
@@ -324,10 +326,12 @@ def build(area_file, cell=None, out=None, quiet=False):
                     if np.dot(np.cross(np.subtract(v[1], v[0]), np.subtract(v[2], v[0])), (n[0], 0, n[1])) > 0: v = v[::-1]
                     Q.quad(*v, (n[0], 0, n[1]), [(s[0], s[1]), (s[0], s[1]), (e[0], e[1]), (e[0], e[1])])
         if Q.k: p, nr, i, uv, *_ = Q.arrays(); W.mesh("g_curbface", p-o, nr, i, uv=uv); coll["concrete"].append((p-o)[i.ravel()])
-        q, roof, sol = Quads(), Quads(), Quads(); fq, fr = Quads(), Quads()
+        kitrows = defaultdict(list); q, roof, sol = Quads(), Quads(), Quads(); fq, fr = Quads(), Quads()
         for k in bycell.get(cc, []):
             p = bp[k]; I = info[k]; c = p.centroid; ys = T.h(*np.asarray(p.exterior.coords).T); base = float(ys.min())+KERB
-            B.build(q, roof, sol, p, base, I["h"], I["style"], I["seed"], {"wall": wall_ctx(k)}); 
+            wf = wall_ctx(k); geo = B.build(q, roof, sol, p, base, I["h"], I["style"], I["seed"], {"wall": wf})
+            if geo:
+                for kk, rows in kit.dress(p, I, base, wf, geo, lambda x, z, r_: not kitblock.intersects(Point(x, z).buffer(r_, 3)), rng_for(A.seed, "kit", round(c.x, 1), round(c.y, 1))).items(): kitrows[kk] += rows
             if p.area > 34: B.build(fq, fr, None, p, base, I["h"], I["style"], I["seed"], {}, far=True)
         for nm, m in (("walls", q), ("roofs", roof)):
             if m.k: p, nr, i, uv, u2, c = m.arrays(); W.mesh(nm, p-o, nr, i, uv, u2, c)
@@ -353,11 +357,14 @@ def build(area_file, cell=None, out=None, quiet=False):
                         if np.dot(np.cross(np.subtract(v[1], v[0]), np.subtract(v[2], v[0])), nn) > 0: v = v[::-1]
                         D.quad(*v, nn, [(0, w_[1]) for w_ in v], (0, 0), (0, 0, 0, 0)); v2 = v[::-1]; D.quad(*v2, (-nn[0], 0, -nn[2]), [(0, w_[1]) for w_ in v2])
             p, nr, i, uv, u2, c = D.arrays(); W.mesh("deck", p-o, nr, i, uv, u2, c); coll["solid"].append((p-o)[i.ravel()])
-        pr_ = pcell.get(cc, {}); 
+        pr_ = {**pcell.get(cc, {}), **kitrows}
         for kind, rows in sorted(pr_.items()):
-            W.props(kind, [(x-ox, y, z-oz, a, s, v) for x, y, z, a, s, v in rows]); rad = {"tree": .2, "pole": .16, "pole_lamp": .16, "lamp": .12, "signal": .14, "hydrant": .16, "stop": .05, "mailbox": .28}.get(kind)
+            W.props(kind, [(x-ox, y, z-oz, a, s, v) for x, y, z, a, s, v in rows]); rad = {"tree": .2, "pole": .16, "pole_lamp": .16, "lamp": .12, "signal": .14, "hydrant": .16, "stop": .05, "mailbox": .28, "bin": .28, "cond": .38}.get(kind)
             for x, y, z, a, s, v in rows:
                 if rad: prism(sol, x, y-.2, z, rad, 6 if kind != "hydrant" else 1.0)
+                if kind == "fence":
+                    ca, sa = math.cos(a), math.sin(a); s_, e_ = (x-ca, z+sa), (x+ca, z-sa)
+                    for f_, t_ in ((s_, e_), (e_, s_)): sol.quad((f_[0], y, f_[1]), (f_[0], y+1.7, f_[1]), (t_[0], y+1.7, t_[1]), (t_[0], y, t_[1]), (0, 0, 0), [(0, 0)]*4)
                 if kind == "car":
                     ca, sa = math.cos(a), math.sin(a); c = [(x+u*ca+w_*sa, z-u*sa+w_*ca) for u, w_ in ((-.88, -2.2), (.88, -2.2), (.88, 2.2), (-.88, 2.2))]
                     for s_, e_ in zip(c, c[1:]+c[:1]):

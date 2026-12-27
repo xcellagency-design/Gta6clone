@@ -15,6 +15,10 @@ images were inspected. "Performance verified" needs a real GPU, so nothing rende
 | Display, minimap, telemetry, streaming overlay | Visually verified |
 | Races: Shakedown, Central Run, Sunrise Loop | Tested grid to flag, all cars AI-driven |
 | Garage: paint, wheels, 12 part upgrades, tuning; save file | Tested (logic), garage visually verified |
+| PBR materials, facades with rooms, instanced building parts | Tested (structure), visually verified |
+| Raymarched clouds, inverse-square lights, bounce light | Visually verified |
+| Grass and leaves around the camera | Tested, visually verified |
+| Spray, smoke, sparks, exhaust, steam, rain splashes, light trails | Tested that they switch on and off; SMOKE_LINE |
 | Weather: 6 presets | After rain, rain, dusk, overcast and day visually verified |
 | Sound | Implemented; **never listened to** |
 | Linux build | Exported; race start visually verified |

@@ -24,7 +24,8 @@ def pchip(x, y):
     return f
 
 MATS = {"paint": (.45, .05, .04, 1), "glass": (.02, .025, .03, 1), "trim": (.02, .02, .022, 1), "chrome": (.6, .6, .62, 1), "headlight": (.8, .82, .85, 1), "taillight": (.35, .01, .01, 1),
-        "reverse": (.6, .6, .6, 1), "indicator": (.7, .3, .03, 1), "tire": (.018, .018, .02, 1), "rim": (.42, .43, .45, 1), "disc": (.35, .34, .33, 1), "caliper": (.5, .04, .03, 1), "interior": (.035, .034, .036, 1), "plate": (.75, .74, .68, 1), "under": (.012, .012, .013, 1)}
+        "reverse": (.6, .6, .6, 1), "indicator": (.7, .3, .03, 1), "tire": (.018, .018, .02, 1), "rim": (.42, .43, .45, 1), "disc": (.35, .34, .33, 1), "caliper": (.5, .04, .03, 1), "interior": (.035, .034, .036, 1), "plate": (.75, .74, .68, 1), "under": (.012, .012, .013, 1),
+        "lens_clear": (.9, .9, .9, 1), "bucket": (.2, .2, .21, 1), "projector": (.9, .9, .9, 1), "drl": (1, 1, 1, 1), "grille": (.02, .02, .02, 1), "gauge": (.1, .1, .1, 1), "screen": (.1, .1, .1, 1), "headliner": (.09, .088, .085, 1), "marker": (.6, .25, .02, 1)}
 
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -69,8 +70,10 @@ class Body:
         p = np.array(pts); return np.column_stack([pchip(u, p[:, 0])(U), pchip(u, p[:, 1])(U)]), U
 
 def build_body(name, P, hi=True):
-    B = Body(P); L0, L1 = P["zs"][0], P["zs"][-1]; nz, nu = (92, 20) if hi else (30, 9)
-    keyz = [w for a in P["axles"] for w in (a-P["arch"], a, a+P["arch"])] + P.get("cuts", []); zz = np.unique(np.round(np.concatenate([np.linspace(L0, L1, nz), keyz if hi else P.get("cuts", [])]), 3)); zz = zz[np.concatenate([[True], np.diff(zz) > (.012 if hi else .05)])]
+    B = Body(P); L0, L1 = P["zs"][0], P["zs"][-1]; nz, nu = (130, 28) if hi else (46, 13)
+    keyz = [w for a in P["axles"] for w in (a-P["arch"], a, a+P["arch"])] + P.get("cuts", []); zz = np.unique(np.round(np.concatenate([np.linspace(L0, L1, nz), keyz if hi else [g+d for g in P.get("gaps", []) for d in (-.006, .006)]]), 3))
+    if not hi: gp = [g+d for g in P.get("gaps", []) for d in (-.006, .006)]; zz = np.array([z for z in zz if z in np.round(gp, 3) or all(abs(z-g) > .03 for g in gp)])
+    zz = zz[np.concatenate([[True], np.diff(zz) > .009])]
     S = [B.lower(z, nu)[0] for z in zz]; U = B.lower(0, nu)[1]; k = len(U); root = bpy.data.objects.new(name, None); bpy.context.collection.objects.link(root)
     V = np.array([(x, y, z) for z, s in zip(zz, S) for x, y in s]); F = []; M = []; part = []
     def inside(v): return any((v[2]-a)**2 + (v[1]-P["wheel_y"])**2 < P["arch"]**2 for a in P["axles"]) and v[0] > P["track"]/2-.24
@@ -79,6 +82,8 @@ def build_body(name, P, hi=True):
         for j in range(k-1):
             q = [i*k+j, i*k+j+1, (i+1)*k+j+1, (i+1)*k+j]
             if ins[q].all(): continue
+            zc, uc = V[q].mean(0)[2], U[[t % k for t in q]].mean()
+            if hi and uc > .72 and P.get("open", (9, 9))[0] < zc < P.get("open", (9, 9))[1]: continue
             F.append(q)
     for i in np.where(ins)[0]:  # snap leftover interior verts to the arch circle
         a = min(P["axles"], key=lambda t: abs(t-V[i, 2])); d = np.array([V[i, 1]-P["wheel_y"], V[i, 2]-a]); r = np.hypot(*d); d = d/r if r > 1e-6 else np.array([1, 0]); V[i, 1], V[i, 2] = P["wheel_y"]+d[0]*P["arch"], a+d[1]*P["arch"]
@@ -91,6 +96,7 @@ def build_body(name, P, hi=True):
             if fn(c[0], c[1], c[2], uu): pn = n_
         for m_, fn in P["zones"]:
             if fn(c[0], c[1], c[2], uu): m = m_; break
+        if not hi and m == "paint" and .16 < uu < .69 and any(abs(c[2]-g) < .006 for g in P.get("gaps", [])): m = "trim"
         part.append(pn); M.append(m)
     # end caps
     for i, z in ((0, L0), (len(zz)-1, L1)):
@@ -110,6 +116,12 @@ def build_body(name, P, hi=True):
                 n = sum((f.normal for f in v.link_faces if len(f.verts)), v.normal*0); c = v.co.copy(); s_ = -1 if c.x > 0 else 1
                 v.co.x += s_*.014 if abs(c.x) > .5 else 0; v.co.z -= .012 if abs(c.x) <= .75 else 0
         bm.to_mesh(o.data); bm.free()
+    if hi:
+        for tgt, mat, off in (("lens_clear", "bucket", .125),):
+            ff = [F[i] for i in range(len(F)) if M[i] == tgt]; ids = sorted({v for q in ff for v in q}); mp = {v: i for i, v in enumerate(ids)}; P3 = V[ids]; cen = P3.mean(0); W = P3+(np.array([cen[0]*.55, cen[1]-.02, cen[2]-.42])-P3)/np.linalg.norm(np.array([cen[0]*.55, cen[1]-.02, cen[2]-.42])-P3, axis=1)[:, None]*off
+            for sd in (1, -1): obj("bucket", W*[sd, 1, 1], [tuple(mp[v] for v in (q if sd > 0 else q[::-1])) for q in ff], mat, root)
+        door = [F[i] for i in range(len(F)) if part[i] == "door" and V[list(F[i])].mean(0)[1] > .30]; ids = sorted({v for q in door for v in q}); mp = {v: i for i, v in enumerate(ids)}
+        for sd in (1, -1): obj("door_card", V[ids]*[sd, 1, 1]-[sd*.055, 0, 0], [tuple(mp[v] for v in (q[::-1] if sd > 0 else q)) for q in door], "interior", root)
     # wheel wells
     for a in P["axles"]:
         for sd in (1, -1):
@@ -134,6 +146,8 @@ def greenhouse(name, P, root, hi, B):
             M.append(m)
     nV = len(V); W = V + [(-x, y, z) for x, y, z in V]; FF = F + [tuple(x+nV for x in reversed(q)) for q in F]; MM = M+M
     if not hi: obj(name+"_cabin", W, FF, MM, root); return
+    if hi: # inside of the roof and pillars, seen from the cockpit
+        lin = [q for q, m in zip(FF, MM) if m != "glass"]; A_ = np.array(W); cz = np.array([0, .80, 0]); A_ = A_ + (cz*[1, 1, 0]+A_*[0, 0, 1]-A_)*.035; obj("headliner", A_, [q[::-1] for q in lin], "headliner", root, smooth=50)
     for nm, sel in (("roof", lambda m: m != "glass"), ("glass", lambda m: m == "glass")): i = [q for q, m in enumerate(MM) if sel(m)]; obj(nm, W, [FF[q] for q in i], [MM[q] for q in i], root, smooth=35)
 
 def wheel(name, R, W, rim_r, spokes, hi=True, style="split"):
@@ -141,7 +155,14 @@ def wheel(name, R, W, rim_r, spokes, hi=True, style="split"):
     tp = [(-w*.80, rim_r-.004), (-w*.98, rim_r+s*.35), (-w, rim_r+s*.6), (-w*.92, R-.012), (-w*.78, R-.002)]; groove = [(-w*.40, R), (-w*.39, R-.007), (-w*.33, R-.007), (-w*.32, R)] if hi else []; mid = groove + [(-a, r) for a, r in groove[::-1]]; tp = tp + mid + [(-a, r) for a, r in tp[::-1]]
     lathe(tp, n, "tire", "tire", root)
     barrel = [(w*.80, rim_r), (w*.86, rim_r+.008), (w*.84, rim_r-.012), (w*.60, rim_r-.03), (-w*.7, rim_r-.035), (-w*.80, rim_r)]; lathe(barrel, n, "rim", "barrel", root)
-    if not hi: lathe([(w*.55, 0.001), (w*.6, rim_r*.3), (w*.5, rim_r-.03)], n, "rim", "face", root); return root
+    if not hi:
+        lathe([(w*.30, 0.001), (w*.30, rim_r-.03)], n, "trim", "face", root); k = 0; v, f = [], []
+        for i in range(spokes):
+            a = 2*math.pi*i/spokes; ca, sa = math.cos(a), math.sin(a); j = len(v)
+            for r_, wd, x in ((.0, .075, w*.62), (rim_r-.02, .055, w*.78)): v += [(x, r_*ca-t*sa, r_*sa+t*ca) for t in (-wd, -wd*.5, wd*.5, wd)]
+            for q in (0, 3): v[j+q] = (v[j+q][0]-.05, *v[j+q][1:]); v[j+4+q] = (v[j+4+q][0]-.05, *v[j+4+q][1:])
+            f += [(j+q, j+q+1, j+q+5, j+q+4) for q in range(3)]
+        lathe([(w*.70, .001), (w*.66, .05), (w*.4, .06)], 8, "rim", "hub", root); obj("spokes", v, f, "rim", root); return root
     V, F = [], []
     def spoke(a, wd0, wd1, x0, x1):
         r0, r1 = .045, rim_r-.018; k = len(V); ca, sa = math.cos(a), math.sin(a)
@@ -177,10 +198,10 @@ VES = dict(z=0, axles=(1.30, -1.27), arch=.365, wheel_y=.325, track=1.52,
   cuts=[.62, -.62, 1.93, .78, -1.62, -1.98],
   panels=dict(hood=lambda x, y, z, u: u > .70 and .78 < z < 1.93, trunk=lambda x, y, z, u: u > .70 and z < -1.62 and z > -2.1, door=lambda x, y, z, u: .16 < u < .69 and -.62 < z < .62,
               front_bumper=lambda x, y, z, u: z > 1.93 and u >= .10, rear_bumper=lambda x, y, z, u: z < -1.98 and u >= .10, sill=lambda x, y, z, u: .10 < u < .17 and -.9 < z < .93),
-  zones=[("headlight", lambda x, y, z, u: z > 1.98 and .545 < u < .69 and x > .36), ("trim", lambda x, y, z, u: z > 2.03 and .20 < u < .46 and x < .60), ("indicator", lambda x, y, z, u: 1.93 < z < 2.06 and .47 < u < .52), ("taillight", lambda x, y, z, u: z < -2.03 and .52 < u < .67 and x > .22), ("trim", lambda x, y, z, u: z < -2.04 and .10 < u < .30)],
+  zones=[("lens_clear", lambda x, y, z, u: 2.165 > z > 1.955 and .545 < u < .695 and x > .34), ("grille", lambda x, y, z, u: z > 2.03 and .20 < u < .46 and x < .60), ("indicator", lambda x, y, z, u: 1.93 < z < 2.06 and .47 < u < .52), ("taillight", lambda x, y, z, u: z < -2.03 and .52 < u < .67 and x > .22), ("trim", lambda x, y, z, u: z < -2.04 and .10 < u < .30)],
   cabin=dict(z=[-1.62, -1.40, -1.05, -.62, -.30, .02, .36, .70, .86], top=[.932, 1.03, 1.165, 1.262, 1.285, 1.275, 1.135, .965, .885], hw_base=[.60, .70, .775, .80, .802, .800, .79, .755, .70], hw_top=[.44, .50, .545, .575, .585, .58, .575, .56, .55], h=.46, min_side=1.03,
              cuts=[.62, -.50, -.56, -1.0], side_glass=[(-1.06, -.56), (-.50, .62)], pillar=[(-.56, -.50)], top_glass=[(.03, .82), (-1.55, -.72)]))
-VES["zs"] = VES["zs"]
+VES["open"] = (-1.02, .74)
 
 def vesper():
     reset(); r = build_body("vesper", VES)
@@ -190,11 +211,40 @@ def vesper():
         lathe([(-.09, .036), (.0, .040), (.0, .034), (-.09, .030)], 20, "chrome", "exhaust_tip", r); o = bpy.context.collection.objects[-1]; o.rotation_euler = (0, 0, math.radians(-90)); o.location = (sd*.47, 2.14, .30)
         # seats
         box_part("seat_base", (sd*.36, .36, -.28), (.48, .16, .50), "interior", r, .05); box_part("seat_back", (sd*.36, .66, -.56), (.46, .58, .13), "interior", r, .05); box_part("headrest", (sd*.36, 1.0, -.60), (.24, .15, .08), "interior", r, .03)
-    box_part("dash", (0, .78, .52), (1.42, .20, .34), "interior", r, .05); box_part("binnacle", (.36, .905, .42), (.32, .07, .16), "interior", r, .03); box_part("tunnel", (0, .40, -.05), (.22, .26, 1.0), "interior", r, .03); box_part("shifter", (0, .57, .08), (.03, .12, .03), "chrome", r, .01); box_part("bulkhead", (0, .60, -.92), (1.3, .56, .05), "interior", r); box_part("floor", (0, .22, -.15), (1.42, .04, 1.55), "interior", r, 0)
+    box_part("dash", (0, .78, .52), (1.42, .20, .34), "interior", r, .05); box_part("binnacle", (.36, .905, .42), (.34, .11, .16), "interior", r, .03); box_part("tunnel", (0, .40, -.05), (.22, .26, 1.0), "interior", r, .03); box_part("shifter", (0, .57, .08), (.03, .12, .03), "chrome", r, .01); box_part("bulkhead", (0, .60, -.92), (1.3, .56, .05), "interior", r); box_part("floor", (0, .22, -.15), (1.42, .04, 1.55), "interior", r, 0)
     for i in range(3): box_part("pedal", (.28+i*.09, .36, .56), (.05, .09, .02), "chrome", r, .006)
     box_part("plate_rear", (0, .56, -2.150), (.31, .155, .012), "plate", r, .003); box_part("splitter", (0, .185, 2.02), (1.28, .018, .30), "trim", r, .006); box_part("duck_lip", (0, .900, -2.035), (1.20, .035, .13), "paint", r, .014)
     box_part("diffuser", (0, .315, -2.10), (1.16, .15, .11), "trim", r, .02); box_part("light_panel", (0, .715, -2.138), (1.24, .135, .02), "trim", r, .008)
     for sd in (1, -1): box_part("tail_lamp", (sd*.44, .715, -2.146), (.30, .085, .02), "taillight", r, .01); box_part("tail_ind", (sd*.225, .715, -2.146), (.09, .085, .02), "indicator", r, .01)
+    # lamps, nose and trim detail
+    def disc(nm, x, y, z, prof, mat, n=28): o = lathe(prof, n, mat, nm, r); o.data.flip_normals() if sum(p.normal.x*p.area for p in o.data.polygons) < 0 else None; o.rotation_euler = (0, 0, math.radians(-90)); o.location = (x, -z, y); return o   # axis turned to face +z
+    for sd in (1, -1):
+        for z, rad, fr in ((2.120, .030, .30), (2.035, .034, .27)):
+            Bf = Body(VES).f; hw_, yb_, ys_ = float(Bf["hw"](z)), float(Bf["bot"](z)), float(Bf["belt"](z)); x, y = hw_*.955-.055, ys_-(ys_-yb_)*.085; z -= .045
+            disc("proj_ring", sd*x, y, z, [(-.05, rad*.9), (.012, rad*1.18), (.018, rad*1.16), (.010, rad*1.0)], "chrome"); disc("projector", sd*x, y, z, [(0, rad), (rad*.35, rad*.90), (rad*.62, rad*.60), (rad*.72, .001)], "projector")
+        disc("fog_ring", sd*.475, .335, 2.150, [(-.05, .050), (.012, .058), (.016, .054), (.008, .046)], "trim"); disc("fog", sd*.475, .335, 2.150, [(.002, .046), (.012, .030), (.015, .001)], "projector")
+        box_part("side_marker", (sd*.853, .60, 1.72), (.012, .032, .11), "marker", r, .004); box_part("wiper_arm", (sd*.20-.12, .905, .845), (.50, .012, .014), "trim", r, .004); box_part("vent", (sd*.24, .872, 1.18), (.20, .012, .13), "grille", r, .004)
+        for i in range(4): box_part("vent_slat", (sd*.24, .879, 1.135+i*.03), (.19, .006, .010), "trim", r, .002)
+        box_part("skirt", (sd*.845, .175, .02), (.05, .05, 1.62), "trim", r, .012); box_part("rear_reflector", (sd*.56, .46, -2.135), (.16, .030, .02), "taillight", r, .006)
+    def strip(nm, y, h, d, hw_, z0, bow, mat, n=24):   # bar across the nose that follows its plan curve
+        q = []
+        for x in np.linspace(-hw_, hw_, n): z_ = z0-bow*(abs(x)/hw_)**2.4; q += [(x, y-h/2, z_-.05), (x, y-h/2, z_+d*.6), (x, y-h*.2, z_+d), (x, y+h*.25, z_+d), (x, y+h/2, z_+d*.5), (x, y+h/2, z_-.05)]
+        obj(nm, q, [(i*6+j, (i+1)*6+j, (i+1)*6+j+1, i*6+j+1) for i in range(n-1) for j in range(5)]+[(5, 4, 3, 2, 1, 0), tuple((n-1)*6+j for j in range(6))], mat, r, smooth=35)
+    strip("bumper_bar", .372, .088, .030, .69, 2.222, .115, "paint"); strip("lip", .235, .030, .045, .70, 2.205, .13, "trim")
+    box_part("nose_bar", (0, .452, 2.228), (1.02, .030, .030), "paint", r, .010); box_part("nose_strip", (0, .4705, 2.230), (.98, .006, .030), "chrome", r, .002); disc("badge", 0, .505, 2.224, [(0, .034), (.010, .034), (.013, .029), (.010, .026), (.012, .001)], "chrome"); disc("badge_rear", 0, .795, -2.14, [(0, .001), (-.0, .026), (.0, .026)], "chrome")
+    for i in range(5): box_part("diff_fin", (-.40+i*.20, .275, -2.13), (.012, .10, .10), "trim", r, .003)
+    box_part("antenna", (0, 1.285, -.62), (.030, .040, .11), "trim", r, .012); box_part("third_brake", (0, .925, -2.085), (.42, .012, .016), "taillight", r, .003)
+    # cockpit: binnacle face, centre screen, vents, mirror, column
+    def face(nm, c, w, h, tilt, mat):  # flat panel facing the driver (-z), leaning back by tilt
+        t = math.radians(tilt); v = [(c[0]+sx*w/2, c[1]+sy*h/2*math.cos(t), c[2]+sy*h/2*math.sin(t)) for sx, sy in ((1, -1), (-1, -1), (-1, 1), (1, 1))]; o = obj(nm, v, [(0, 1, 2, 3)], mat, r)
+        me = o.data; uvl = me.uv_layers.new()
+        for l in me.loops: q = me.vertices[l.vertex_index].co; uvl.data[l.index].uv = ((c[0]+w/2-q.x)/w, (q.z-(c[1]-h/2*math.cos(t)))/(h*math.cos(t)))
+        if me.polygons[0].normal.y < 0: me.flip_normals()
+        return o
+    face("gauge", (.36, .900, .325), .30, .105, 14, "gauge"); face("screen", (0, .775, .338), .21, .12, 8, "screen"); box_part("cowl", (.36, .965, .37), (.35, .018, .15), "interior", r, .008); box_part("column", (.36, .82, .32), (.06, .06, .26), "interior", r, .015); box_part("console", (0, .62, .30), (.24, .30, .16), "interior", r, .03); box_part("int_mirror", (0, 1.165, .16), (.21, .055, .022), "trim", r, .010); box_part("int_mirror_g", (0, 1.165, .146), (.195, .043, .003), "chrome", r, 0)
+    for x in (-.60, -.16, .16, .60): box_part("air_vent", (x, .835, .346), (.10, .045, .012), "grille", r, .003)
+    for sd in (1, -1): box_part("sun_visor", (sd*.33, 1.205, .10), (.36, .012, .13), "headliner", r, .005); box_part("arm_rest", (sd*.735, .60, -.15), (.09, .05, .46), "interior", r, .015)
+    box_part("floor", (0, .235, -.20), (1.52, .02, 1.90), "interior", r, 0); box_part("parcel", (0, .84, -1.18), (1.30, .02, .42), "interior", r, .005); box_part("rear_seat", (0, .55, -.98), (1.20, .56, .16), "interior", r, .05); box_part("firewall", (0, .60, .74), (1.44, .62, .02), "interior", r, 0); box_part("dash_top", (0, .872, .60), (1.46, .03, .34), "interior", r, .01)
     # steering wheel, own pivot
     piv = bpy.data.objects.new("steering_wheel", None); bpy.context.collection.objects.link(piv); piv.parent = r; piv.location = (.36, -.245, .835); piv.rotation_euler = (math.radians(-68), 0, 0)
     n, m = 28, 8; v = [((.175+.015*math.cos(b))*math.cos(a), .015*math.sin(b), (.175+.015*math.cos(b))*math.sin(a)) for a in np.linspace(0, 2*math.pi, n, endpoint=False) for b in np.linspace(0, 2*math.pi, m, endpoint=False)]
@@ -208,17 +258,23 @@ def merged(root, name):
     for o in ms: o.select_set(True)
     bpy.context.view_layer.objects.active = ms[0]; bpy.ops.object.join(); ms[0].name = name; return root
 
-def street(name, scale_h, L, W, bonnet, cabin, wheel_r, open_bed=False):
+def street(name, scale_h, L, W, bonnet, cabin, wheel_r, gaps):
     """Low-poly parked/traffic body with wheels merged in (one mesh, few surfaces)."""
     reset(); h = L/2; ax = (h*.60, -h*.60); H = scale_h; bt = H*.56; hd = H*.60*bonnet
     P = dict(z=0, axles=ax, arch=wheel_r+.05, wheel_y=wheel_r, track=W-.24, zs=[-h, -h*.96, -h*.8, -h*.4, 0, h*.4, h*.8, h*.96, h],
       curves=dict(hw=[W*.40, W*.465, W*.495, W*.5, W*.5, W*.5, W*.49, W*.45, W*.37], bot=[.36, .27, .22, .2, .2, .2, .22, .25, .34], belt=[bt*.92, bt, bt*1.02, bt*1.01, bt, hd*.98, hd*.95, hd*.86, hd*.7], top=[bt*.96, bt*1.03, bt*1.06, bt*1.05, bt*1.04, hd*1.05, hd*1.0, hd*.92, hd*.76]),
-      panels={}, zones=[("headlight", lambda x, y, z, u: z > h*.88 and .47 < u < .69 and x > W*.24), ("trim", lambda x, y, z, u: z > h*.9 and .15 < u < .42), ("taillight", lambda x, y, z, u: z < -h*.9 and .45 < u < .69 and x > W*.24)], cabin=cabin(h, H, W, bt))
+      gaps=[round(g, 3) for g in gaps(h)], panels={}, zones=[("headlight", lambda x, y, z, u: z > h*.88 and .47 < u < .69 and x > W*.24), ("grille", lambda x, y, z, u: z > h*.9 and .28 < u < .44 and x < W*.34), ("trim", lambda x, y, z, u: abs(z) > h*.86 and .14 < u < .24), ("taillight", lambda x, y, z, u: z < -h*.9 and .45 < u < .69 and x > W*.24)], cabin=cabin(h, H, W, bt))
     r = build_body(name, P, hi=False)
     for a in ax:
         for sd in (1, -1):
             w = wheel("w", wheel_r, .2, wheel_r*.68, 5, hi=False); w.parent = r; w.location = (sd*P["track"]/2, -a, wheel_r)
             if sd < 0: w.rotation_euler = (0, 0, math.pi)
+    zm = h*.40; ym = bt+.09
+    for sd in (1, -1):
+        box_part("mirror", (sd*(W/2+.055), ym, zm), (.17, .12, .08), "paint", r, .03); box_part("mirror_g", (sd*(W/2+.055), ym, zm-.042), (.14, .09, .004), "chrome", r, 0)
+        for g in gaps(h)[1:]: box_part("handle", (sd*(W/2+.004), bt*.86, g+.12), (.018, .024, .13), "trim", r, 0)
+        box_part("wiper", (sd*.22-.1, hd+.06, h*.46), (.46, .012, .014), "trim", r, 0)
+    box_part("plate", (0, bt*.72, -h-.006), (.31, .155, .012), "plate", r, 0); box_part("bump_r", (0, .42, -h+.01), (W*.80, .09, .06), "trim", r, .02); box_part("bump_f", (0, .36, h-.01), (W*.72, .08, .06), "trim", r, .02)
     bpy.context.view_layer.update(); merged(r, name); export(r, OUT/f"{name}.glb")
 
 if __name__ == "__main__":
@@ -226,4 +282,4 @@ if __name__ == "__main__":
     sed = lambda h, H, W, b: dict(z=[-h*.82, -h*.52, -h*.3, h*.1, h*.42, h*.5], top=[b*1.05, H*.94, H, H*.99, b*1.12, b*1.03], hw_base=[W*.4, W*.45, W*.46, W*.46, W*.44, W*.42], hw_top=[W*.32, W*.34, W*.35, W*.35, W*.34, W*.34], h=H-b, min_side=b*1.2, cuts=[-h*.12], side_glass=[(-h*.6, -h*.14), (-h*.1, h*.34)], top_glass=[(h*.12, h*.48), (-h*.8, -h*.5)])
     suv = lambda h, H, W, b: dict(z=[-h*.95, -h*.88, -h*.6, h*.12, h*.44, h*.52], top=[b*1.06, H*.95, H, H*.985, b*1.12, b*1.03], hw_base=[W*.43, W*.455, W*.465, W*.465, W*.45, W*.42], hw_top=[W*.36, W*.375, W*.38, W*.38, W*.36, W*.36], h=H-b, min_side=b*1.15, cuts=[-h*.45, -h*.05], side_glass=[(-h*.84, -h*.47), (-h*.43, -h*.07), (-h*.03, h*.36)], top_glass=[(h*.14, h*.5), (-h*.94, -h*.86)])
     van = lambda h, H, W, b: dict(z=[-h*.985, -h*.96, 0, h*.30, h*.62, h*.70], top=[b*1.06, H*.98, H, H*.97, b*1.12, b*1.03], hw_base=[W*.47, W*.475, W*.475, W*.475, W*.45, W*.42], hw_top=[W*.42, W*.43, W*.43, W*.42, W*.38, W*.36], h=H-b, min_side=b*1.1, cuts=[h*.12], side_glass=[(h*.14, h*.52)], top_glass=[(h*.32, h*.68)])
-    street("street_sedan", 1.46, 4.7, 1.82, 1.0, sed, .33); street("street_suv", 1.72, 4.65, 1.88, 1.05, suv, .36); street("street_hatch", 1.50, 4.1, 1.76, 1.0, suv, .31); street("street_van", 2.05, 5.2, 1.98, .95, van, .35)
+    street("street_sedan", 1.46, 4.7, 1.82, 1.0, sed, .33, lambda h: [h*.40, -h*.12, -h*.56]); street("street_suv", 1.72, 4.65, 1.88, 1.05, suv, .36, lambda h: [h*.38, -h*.05, -h*.46]); street("street_hatch", 1.50, 4.1, 1.76, 1.0, suv, .31, lambda h: [h*.38, -h*.05, -h*.46]); street("street_van", 2.05, 5.2, 1.98, .95, van, .35, lambda h: [h*.56, h*.12, -h*.36])

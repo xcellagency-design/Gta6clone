@@ -1,0 +1,55 @@
+{
+ "area": "valley_stream",
+ "buildings": 5374,
+ "buildings_dropped_overlapping_road": 1,
+ "bytes": 29232594,
+ "cell_size_m": 128,
+ "cells": 224,
+ "checks": {
+  "graph_components_main": [
+   660
+  ],
+  "ground_area_gap_m2": 3.32,
+  "max_road_grade_pct": 3.85
+ },
+ "edges": 1316,
+ "height_provenance": {
+  "derived": 3728,
+  "documented": 81,
+  "estimated": 1565
+ },
+ "junctions": 303,
+ "nodes": 982,
+ "playable_km2": 2.235,
+ "props": {
+  "bench": 12,
+  "bus_stop": 37,
+  "car": 4088,
+  "drain": 1203,
+  "hydrant": 25,
+  "lamp": 229,
+  "mailbox": 13,
+  "manhole": 1191,
+  "pole": 489,
+  "pole_lamp": 780,
+  "signal": 141,
+  "stop": 243,
+  "tree": 8595
+ },
+ "road_km": 64.62,
+ "signal_junctions": 46,
+ "styles": {
+  "apartment": 7,
+  "brick house": 818,
+  "garage": 1669,
+  "institutional": 24,
+  "mixed-use brick": 38,
+  "strip commercial": 364,
+  "stucco house": 554,
+  "vinyl house": 1872,
+  "warehouse": 28
+ },
+ "tris": 829158,
+ "tris_far": 70065,
+ "tris_max_cell": 12126
+}

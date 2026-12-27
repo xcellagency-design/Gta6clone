@@ -5,7 +5,11 @@ extends RefCounted
 
 const CARS := ["street_sedan", "street_suv", "street_hatch", "street_van"]
 const PAINT := ["#c9cbcc", "#1b1d20", "#7e8387", "#e6e5df", "#37404a", "#5a0f14", "#203a5c", "#8a8173", "#0f1113", "#a9adaf", "#2f4a3b", "#6d7479", "#e2e4e4", "#3b2a22", "#24303a", "#95322a"]
-const RANGE := {"tree": 0.0, "lamp": 330.0, "pole": 330.0, "pole_lamp": 330.0, "signal": 330.0, "car": 210.0, "stop": 170.0, "hydrant": 90.0, "bench": 120.0, "mailbox": 120.0, "bus_stop": 230.0}
+const RANGE := {"tree": 0.0, "lamp": 330.0, "pole": 330.0, "pole_lamp": 330.0, "signal": 330.0, "car": 210.0, "stop": 170.0, "hydrant": 90.0, "bench": 120.0, "mailbox": 120.0, "bus_stop": 230.0,
+	"stoop": 130.0, "porch": 230.0, "chimney": 330.0, "pipe": 70.0, "gutter": 110.0, "hvac": 250.0, "vent": 130.0, "cond": 90.0, "meter": 50.0, "bin": 110.0, "fence": 170.0, "awning": 230.0, "manhole": 45.0, "drain": 45.0, "shrub": 140.0}
+const PAIRED := ["stoop", "fence"]                      # two meshes, chosen by variant
+const TINTS := {"awning": ["#5b1a1c", "#1d3a2c", "#1c2c4a", "#6b5a3c", "#2a2a2c", "#7a3418", "#3c4a50", "#8a7f6a"], "bin": ["#1f3d2b", "#1d2f52", "#3a3c3e"], "car": PAINT}
+const CASTS := ["tree", "car", "bus_stop", "pole", "pole_lamp", "lamp", "porch", "awning", "chimney", "hvac", "fence", "shrub", "bin", "cond", "stoop"]
 static var _shared: PropLibrary
 static var quality_range := 1.0
 
@@ -46,6 +50,7 @@ func preload_all() -> void:
 			for i in 4: mesh("tree%d" % i)
 		elif k == "car":
 			for c in CARS: mesh(c)
+		elif k in PAIRED: mesh(k + "0"); mesh(k + "1")
 		else: mesh(k)
 
 func populate(parent: Node3D, kind: String, rows: PackedFloat32Array) -> void:
@@ -54,20 +59,25 @@ func populate(parent: Node3D, kind: String, rows: PackedFloat32Array) -> void:
 		var v := int(rows[i + 5]); var id := kind
 		if kind == "tree": id = "tree%d" % (v % 4)
 		elif kind == "car": id = CARS[v % 4]
+		elif kind in PAIRED: id = kind + str(v % 2)
 		if not groups.has(id): groups[id] = PackedInt32Array()
 		groups[id].append(i)
 	for id in groups:
 		var list: PackedInt32Array = groups[id]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = kind == "car"; mm.use_custom_data = kind == "signal"; mm.mesh = mesh(id); mm.instance_count = list.size()
+		mm.use_colors = TINTS.has(kind); mm.use_custom_data = kind == "signal"; mm.mesh = mesh(id); mm.instance_count = list.size()
 		for k in list.size():
-			var i := list[k]; var s := rows[i + 4] if kind == "tree" else 1.0
-			mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, rows[i + 3]).scaled(Vector3(s, s, s)), Vector3(rows[i], rows[i + 1], rows[i + 2])))
-			if kind == "car": mm.set_instance_color(k, Color(PAINT[(int(rows[i + 5]) >> 2) % PAINT.size()]).srgb_to_linear())
+			var i := list[k]; var s := rows[i + 4]; var sc := Vector3.ONE
+			match kind:
+				"tree", "shrub": sc *= s
+				"gutter", "awning": sc.x = s   # one-metre lengths stretched to fit
+				"pipe": sc.y = s
+			mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, rows[i + 3]) * Basis.from_scale(sc), Vector3(rows[i], rows[i + 1], rows[i + 2])))
+			if TINTS.has(kind): var pal: Array = TINTS[kind]; mm.set_instance_color(k, Color(pal[(int(rows[i + 5]) >> (2 if kind == "car" else 0)) % pal.size()]).srgb_to_linear())
 			elif kind == "signal": mm.set_instance_custom_data(k, Color(rows[i + 5], 0, 0, 0))
 		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.name = id
 		var r: float = RANGE.get(kind, 200.0) * quality_range
 		if r > 0.0: mi.visibility_range_end = r + 90.0  # measured from the cell centre, so add its half diagonal
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if kind in ["tree", "car", "bus_stop", "pole", "pole_lamp", "lamp"] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if kind in CASTS else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(mi)
 	if kind == "lamp" or kind == "pole_lamp": _pools(parent, kind, rows)
 

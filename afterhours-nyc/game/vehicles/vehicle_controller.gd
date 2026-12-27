@@ -120,9 +120,15 @@ func recover() -> void:
 	place(t)
 	Events.vehicle_reset.emit(self)
 
+var hit_point := Vector3.ZERO  # latest contact with something solid
+var scrape := 0.0              # sliding speed along it, m/s; 0 when clear
 var _hit_cool := 0.0
 func _integrate_forces(st: PhysicsDirectBodyState3D) -> void:
-	_hit_cool -= st.step
+	_hit_cool -= st.step; scrape = 0.0
+	for i in st.get_contact_count():
+		var o := st.get_contact_collider_object(i)
+		if o == null or o.get_meta(&"surface", &"solid") != &"solid": continue
+		var n := st.get_contact_local_normal(i); var v := st.get_contact_local_velocity_at_position(i); hit_point = st.get_contact_collider_position(i); scrape = maxf(scrape, (v - n * v.dot(n)).length())
 	if _hit_cool > 0.0: return
 	var j := 0.0
 	for i in st.get_contact_count(): j += st.get_contact_impulse(i).length()

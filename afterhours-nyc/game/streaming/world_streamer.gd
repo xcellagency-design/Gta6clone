@@ -24,6 +24,7 @@ class Cell:
 	var task := -1
 	var unwanted_since := 0
 	var bytes := 0
+	var cover := {}  # triangles that grass and fallen leaves grow on, see GroundCover
 
 var area := ""
 var manifest := {}
@@ -182,9 +183,17 @@ func _build(budget: float) -> void:
 func _finish(c: Cell) -> void:
 	if not c.steps.is_empty(): return
 	c.state = READY; c.node.visible = true; stats.loaded_total += 1
+	if visuals: c.cover = _cover_sources(c.data.meshes)
 	c.data.erase("meshes"); c.data.erase("collision")
 	if c.far_node: c.far_node.visible = false
 	cell_ready.emit(c.key)
+
+static func _cover_sources(meshes: Array) -> Dictionary:
+	var out := {"grass": [], "paved": []}
+	for m in meshes:
+		if m.name == "g_grass": out.grass.append([m.arrays[Mesh.ARRAY_VERTEX], m.arrays[Mesh.ARRAY_INDEX]])
+		elif m.name in ["g_road", "g_walk", "g_drive", "g_park"]: out.paved.append([m.arrays[Mesh.ARRAY_VERTEX], m.arrays[Mesh.ARRAY_INDEX]])
+	return out
 
 func _build_collision(c: Cell, surface: String) -> void:
 	var b := StaticBody3D.new(); b.collision_layer = 1; b.collision_mask = 0; b.set_meta(&"surface", StringName(surface))
@@ -210,7 +219,7 @@ func _build_props(c: Cell, kind: String) -> void: props.populate(c.node, kind, c
 
 func _unload(c: Cell) -> void:
 	if c.node: c.node.queue_free(); c.node = null
-	c.data = {}; c.steps = []; c.has_collision = false; c.state = FAR; c.unwanted_since = 0; stats.unloaded_total += 1
+	c.data = {}; c.cover = {}; c.steps = []; c.has_collision = false; c.state = FAR; c.unwanted_since = 0; stats.unloaded_total += 1
 	if c.far_node: c.far_node.visible = true
 	cell_unloaded.emit(c.key)
 

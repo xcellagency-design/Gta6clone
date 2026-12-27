@@ -1,0 +1,110 @@
+{
+ "asphalt": {
+  "mean": [
+   0.0916,
+   0.0916,
+   0.0926
+  ],
+  "rough": 0.896,
+  "source": "procedural"
+ },
+ "concrete": {
+  "mean": [
+   0.3279,
+   0.316,
+   0.2931
+  ],
+  "rough": 0.86,
+  "source": "procedural"
+ },
+ "grass": {
+  "mean": [
+   0.0549,
+   0.0704,
+   0.0144
+  ],
+  "rough": 0.875,
+  "source": "procedural"
+ },
+ "brick": {
+  "mean": [
+   0.2733,
+   0.1476,
+   0.109
+  ],
+  "rough": 0.85,
+  "source": "procedural"
+ },
+ "siding": {
+  "mean": [
+   0.5985,
+   0.5985,
+   0.5985
+  ],
+  "rough": 0.58,
+  "source": "procedural"
+ },
+ "stucco": {
+  "mean": [
+   0.56,
+   0.54,
+   0.5
+  ],
+  "rough": 0.93,
+  "source": "procedural"
+ },
+ "shingle": {
+  "mean": [
+   0.1045,
+   0.0981,
+   0.0927
+  ],
+  "rough": 0.96,
+  "source": "procedural"
+ },
+ "metal": {
+  "mean": [
+   0.4047,
+   0.4103,
+   0.4133
+  ],
+  "rough": 0.479,
+  "source": "procedural"
+ },
+ "bark": {
+  "mean": [
+   0.1005,
+   0.0822,
+   0.0671
+  ],
+  "rough": 0.939,
+  "source": "procedural"
+ },
+ "wood": {
+  "mean": [
+   0.1881,
+   0.1344,
+   0.0878
+  ],
+  "rough": 0.84,
+  "source": "procedural"
+ },
+ "litter": {
+  "mean": [
+   0.0379,
+   0.0186,
+   0.0053
+  ],
+  "rough": 0.92,
+  "source": "procedural"
+ },
+ "membrane": {
+  "mean": [
+   0.2395,
+   0.2345,
+   0.2245
+  ],
+  "rough": 0.902,
+  "source": "procedural"
+ }
+}

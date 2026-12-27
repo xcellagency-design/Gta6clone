@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cg0gq41yiapdr"
-path="res://.godot/imported/shingle.png-b13053adc48cd7b64f984fa795673b2a.ctex"
+uid="uid://wtq31caapsge"
+path="res://.godot/imported/gauge.png-d172049fec95cc4602c15d9eb92f5f02.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/shingle.png"
-dest_files=["res://.godot/imported/shingle.png-b13053adc48cd7b64f984fa795673b2a.ctex"]
+source_file="res://assets/textures/pbr/gauge.png"
+dest_files=["res://.godot/imported/gauge.png-d172049fec95cc4602c15d9eb92f5f02.ctex"]
 
 [params]
 

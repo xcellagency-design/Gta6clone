@@ -18,8 +18,8 @@ Rebuild the world or assets:
 ```bash
 python3.13 -m venv .venv && . .venv/bin/activate && pip install -r tools/gis/requirements.txt
 python tools/gis/fetch_overture.py data/geo/valley_stream/area.json        # only to refresh source data
-python -m tools.world_builder.build_area data/geo/valley_stream/area.json  # about 35 s
-python tools/make_textures.py && python tools/make_audio.py
+python -m tools.world_builder.build_area data/geo/valley_stream/area.json  # about 80 s
+python tools/make_textures.py && python tools/make_pbr.py && python tools/make_car_maps.py && python tools/make_audio.py
 pip install bpy && python tools/blender/build_vehicles.py && python tools/blender/build_props.py
 ```
 
