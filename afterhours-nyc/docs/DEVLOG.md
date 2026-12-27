@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-27, yards and roofs from aerial photos
+- **One photo, two casts.** The 2024 photo is a mosaic: yellowish in the north, pinkish in the south. One white balance for the whole map tinted half the roofs, so each roof is scaled by the nearest 250 road samples.
+- **Rounded corners doubled the world.** Smoothing thousands of yard outlines with round joins took the world from 0.85 to 2.0 million triangles. Mitred joins and a 0.9 m simplification brought it to 0.94 million.
+
 ## 2026-12-27, measured neighbourhood
 - **The survey has no building class.** Classes 17 and 18 are plain and ground points from overlapping flight strips, not bridges and noise. Roofs are found by fitting flat, gable and hip shapes inside each footprint, and splitting it where one shape does not explain the points.
 - **One metre off.** The survey uses NAD83 and the outlines WGS84. Sliding one over the other gave the shift.

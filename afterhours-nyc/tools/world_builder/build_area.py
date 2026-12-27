@@ -161,10 +161,20 @@ def build(area_file, cell=None, out=None, quiet=False):
     BU = shapely.union_all(bp)
     # ---- ground regions
     ROADP = shapely.union_all([e["g"].buffer(e["w"]/2, cap_style="round") for e in main]).buffer(4.0).buffer(-4.0)
-    SERV = shapely.union_all([e["g"].buffer(e["w"]/2, cap_style="flat") for e in edges if e["cls"] not in MAIN])
+    SERV = shapely.union_all([q for e in edges if e["cls"] not in MAIN for q in (e["g"].buffer(e["w"]/2, cap_style="flat"), Point(e["g"].coords[0]).buffer(.6, quad_segs=2), Point(e["g"].coords[-1]).buffer(.6, quad_segs=2))])   # a little paving past each end
     lots = [i["g"] for i in infra if i.get("class") == "parking" and i["g"].geom_type in ("Polygon", "MultiPolygon")]
     aisles = [e for e in edges if e["sub"] == "parking_aisle"]
     PARK = shapely.union_all([g.buffer(.4) for g in lots] + [e["g"].buffer(8.4, cap_style="flat") for e in aisles] + [SERV]).difference(BU.buffer(.6)).difference(ROADP).buffer(-.3).buffer(.3)
+    seen, stalls = A.extra("ground"), []; YARD = Polygon()
+    if seen:  # car parks, yards and forecourts found in the aerial photos (tools/gis/measure_ground.py), kept behind the pavement
+        front = shapely.union_all([e["g"].buffer(e["w"]/2+3.8) for e in main]+[q.buffer(9) for q in rails]); solid = BU.buffer(.6); clip = lambda k: shapely.union_all([Polygon(o[1], o[2:]).buffer(0) for o in seen if o[0] == k]).difference(front).difference(solid).difference(PARK).buffer(-1, join_style="mitre").buffer(1, join_style="mitre", mitre_limit=2).simplify(.9).buffer(0).difference(solid)
+        big = [q for q in polys(clip("asphalt")) if q.area > 150]; small = [q for q in polys(clip("asphalt")) if 40 < q.area <= 150]; YARD = shapely.union_all(small+[q for q in polys(clip("paved")) if q.area > 40])
+        near = shapely.union_all([e["g"].buffer(12) for e in aisles] or [Polygon()])
+        for q in big:  # lines down the middle of each pair of stall rows, along the lot's long side
+            if q.area < 350: continue
+            c = np.array(q.minimum_rotated_rectangle.exterior.coords[:4]); a, b = c[1]-c[0], c[2]-c[1]; a, b = (a, b) if np.hypot(*a) >= np.hypot(*b) else (b, a); wide = np.hypot(*b); n = max(1, round((wide-1)/17)) if wide > 11 else 0; mid = c.mean(0)
+            for k in range(n): o = mid+b*((k+.5)/n-.5); stalls += [g for g in lines(LineString([o-a/2, o+a/2]).intersection(q.buffer(-1)).difference(near)) if g.length > 6]
+        PARK = shapely.union_all([PARK]+big).buffer(.3, join_style="mitre").buffer(-.3, join_style="mitre").difference(BU.buffer(.6)).difference(ROADP); rep["ground_from_photo_m2"] = {"asphalt_lots": round(sum(q.area for q in big)), "yards": round(YARD.area)}
     ASPH = shapely.union_all([ROADP, PARK]).buffer(.05).buffer(-.05)
     paved_e = [e for e in main if ROAD[e["cls"]][3] == "paved"]; verge_e = [e for e in main if ROAD[e["cls"]][3] == "verge"]
     WALK = shapely.union_all([e["g"].buffer(e["w"]/2+3.4) for e in paved_e] + [e["g"].buffer(e["w"]/2+3.0).difference(e["g"].buffer(e["w"]/2+1.6)) for e in verge_e])
@@ -180,7 +190,7 @@ def build(area_file, cell=None, out=None, quiet=False):
             s = L.buffer(1.45, cap_style="flat")
             if s.intersection(houses).area > .12*s.area: continue
             drv.append(s)
-    DRIVE = shapely.union_all(drv) if drv else Polygon()
+    DRIVE = shapely.union_all(drv+[YARD])
     WAT = shapely.union_all([w["g"] for w in water if w["g"].geom_type in ("Polygon", "MultiPolygon") and w.get("class") != "swimming_pool"] or [Polygon()])
     CURB = ASPH.buffer(.16, join_style="mitre").difference(ASPH).difference(BU)
     R = {"road": ROADP, "park": PARK, "curb": CURB}
@@ -228,8 +238,8 @@ def build(area_file, cell=None, out=None, quiet=False):
                         px, pz = x-t[1]*k, z+t[0]*k; white.append(LineString([(px-t[0]*1.5, pz-t[1]*1.5), (px+t[0]*1.5, pz+t[1]*1.5)]).buffer(.24, cap_style="flat")); k += 1.1
     lotmask = PARK.buffer(-.3); shapely.prepare(lotmask); prng = rng_for(A.seed, "lots")
     keep = shapely.union_all([ROADP.buffer(1), SERV.buffer(-1.0)])
-    for e in aisles:
-        g = e["g"]; d = 1.6
+    for g in [e["g"] for e in aisles]+stalls:
+        d = 1.6
         while d < g.length-1.2:
             for sd in (1, -1):
                 x, z, yaw, t = offset_pt(g, d, 0); nx, nz = -t[1]*sd, t[0]*sd; s = LineString([(x+nx*3.3, z+nz*3.3), (x+nx*8.1, z+nz*8.1)])

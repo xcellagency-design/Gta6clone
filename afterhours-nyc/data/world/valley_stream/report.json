@@ -3,17 +3,21 @@
  "building_sections": 6746,
  "building_sections_dropped_overlapping_road": 1,
  "buildings": 5374,
- "bytes": 29470390,
+ "bytes": 32141423,
  "cell_size_m": 128,
  "cells": 224,
  "checks": {
   "graph_components_main": [
    660
   ],
-  "ground_area_gap_m2": 3.32,
+  "ground_area_gap_m2": 3.35,
   "max_road_grade_pct": 3.85
  },
  "edges": 1316,
+ "ground_from_photo_m2": {
+  "asphalt_lots": 93034,
+  "yards": 76132
+ },
  "height_provenance": {
   "derived": 264,
   "documented": 24,
@@ -27,7 +31,7 @@
  "props": {
   "bench": 12,
   "bus_stop": 37,
-  "car": 4107,
+  "car": 4364,
   "drain": 1203,
   "hydrant": 25,
   "lamp": 229,
@@ -37,12 +41,12 @@
   "pole_lamp": 780,
   "signal": 141,
   "stop": 243,
-  "tree": 5350
+  "tree": 5345
  },
  "road_km": 64.62,
  "roof_sections_coloured": {
-  "laser_return": 1155,
-  "photo": 1457
+  "laser_return": 568,
+  "photo": 5294
  },
  "roof_shapes": {
   "flat": 1671,
@@ -63,7 +67,7 @@
   "vinyl house": 1870,
   "warehouse": 12
  },
- "tris": 852599,
+ "tris": 940139,
  "tris_far": 70654,
- "tris_max_cell": 12184
+ "tris_max_cell": 11793
 }

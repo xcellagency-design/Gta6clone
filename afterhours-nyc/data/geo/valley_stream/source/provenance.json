@@ -110,13 +110,15 @@
   },
   "photo": {
    "accessed": "2026-12-27",
-   "provider": "NOAA National Geodetic Survey",
-   "dataset": "Hurricane Sandy emergency response imagery, flight nov04a",
-   "survey_date": "2012-11-04",
-   "licence": "Open to the public and can be used as desired; attribution requested, no implied endorsement",
-   "url": "https://noaa-eri-pds.s3.amazonaws.com/index.html",
-   "coverage": "southern third of the area",
-   "used_for": "one average colour per roof section; the photo is not in the repository or the game"
+   "provider": "USDA Farm Service Agency, National Agriculture Imagery Program",
+   "items": [
+    "ny_m_4007319_sw_18_060_20240702",
+    "ny_m_4007319_sw_18_060_20220915"
+   ],
+   "host": "Microsoft Planetary Computer",
+   "url": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip",
+   "licence": "Public domain with attribution",
+   "used_for": "roofs.json.gz colours (2024) and ground.json.gz (both); the photos are not in the repository or the game"
   }
  }
 }

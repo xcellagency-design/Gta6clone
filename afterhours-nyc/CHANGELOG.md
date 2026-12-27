@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1 - 2026-12-27: real roofs and yards
+- **Roof colours everywhere:** 5,294 of 6,388 roof sections take their colour from the USDA aerial photo of July 2024 (was 1,457). It replaces the 2012 NOAA photo.
+- **Real car parks and yards:** 93,034 m2 of car parks and 76,132 m2 of paved yards and forecourts, found where two aerial photos agree, replace invented lawn. Larger lots get stall lines and parked cars; their layout is generated.
+- Service lanes are paved a little past each end, so none stops on its own kerb.
+- New tools: `fetch_naip.py`, `measure_ground.py`. Removed: `fetch_photo.py`.
+
 ## 0.4.0 - 2026-12-27: the real neighbourhood
 - **Measured roofs:** 5,015 of 5,374 buildings take wall height, roof shape (flat, gable, hip), ridge direction and separate wings from the USGS aerial laser survey of 2014. Against the raw laser points the typical roof error falls from 1.84 m to 0.24 m.
 - **Real trees:** 5,350 trees stand where the survey found them, at their surveyed height and crown width. They replace 8,595 randomly placed ones.

@@ -1,8 +1,8 @@
 {
  "area": "proving_ground",
  "building_sections": 23,
+ "building_sections_dropped_overlapping_road": 0,
  "buildings": 23,
- "buildings_dropped_overlapping_road": 0,
  "bytes": 668269,
  "cell_size_m": 128,
  "cells": 96,

@@ -1,6 +1,6 @@
 # Next tasks
 
-0. Facade notes per building (storeys, material, colour, door side) from openly licensed street photos, starting with cell (-4, -5) at the spawn; tracks on the railway viaduct; let a second car be selected.
+0. Facade notes per building (storeys, material, colour, door side) from openly licensed street photos (Mapillary needs a free access token; KartaView's server has a faulty certificate), starting with cell (-4, -5) at the spawn; tracks on the railway viaduct; let a second car be selected.
 1. Act on the first play session: handling, brightness, sound balance.
 2. Record GPU frame times at each quality level; set budgets from them.
 3. Traffic in races: teach the AI rivals to pass slower cars.

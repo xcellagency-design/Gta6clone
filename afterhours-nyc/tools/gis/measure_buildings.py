@@ -144,29 +144,33 @@ def main():
 
 ASPHALT = .095  # reflectance given to the photo's own road surface; sets the photo's exposure and white balance
 
-SUN = (math.sin(math.radians(155))*math.cos(math.radians(31)), math.sin(math.radians(31)), -math.cos(math.radians(155))*math.cos(math.radians(31)))  # read off the photo's shadows, approximate
-
-def slope_gain(r):
+def slope_gain(r, sun):
     """How much brighter the sunnier slope of a roof is lit than level ground: 80 % sun, 20 % sky."""
     if r["s"] == "flat": return 1.
     P = np.array(r["p"])-np.mean(r["p"], 0); t = math.radians(r["a"]); across = np.array([-math.sin(t), math.cos(t)]); half = max(1., np.ptp(P@across)/2); m = r["r"]/half; n = np.array([across[0]*m, 1, across[1]*m])/math.hypot(1, m); f = np.array([-n[0], n[1], -n[2]])
-    return .2+.8*max(n@SUN, f@SUN)/SUN[1]
+    return .2+.8*max(n@sun, f@sun)/sun[1]
 
 def colours(A, roofs, photo):
-    """Median photo colour of the sunlit half of each roof, scaled so that asphalt in the same photo reads as
-    neutral asphalt. Bluish casts are mostly skylight on pale roofs, so they are pulled towards grey."""
-    I, (x0, z0, st) = photo["rgb"], photo["at"]; H, W = I.shape[:2]; k = 0; lin = lambda v: np.where(v <= .04045, v/12.92, ((v+.055)/1.055)**2.4); road = []
+    """Median photo colour of the sunlit half of each roof, leaving out pixels with leaves over them. The photo is a
+    mosaic of strips with different casts, so each roof is scaled by the road surface nearest to it. Bluish casts
+    are mostly skylight on pale roofs, so they are pulled towards grey."""
+    from scipy.spatial import cKDTree
+    from tools.gis.measure_ground import align
+    I, (x0, z0, st) = photo["rgb"].astype(float), photo["at"]; H, W = I.shape[:2]; k = 0; lin = lambda v: np.where(v <= .04045, v/12.92, ((v+.055)/1.055)**2.4); road, at = [], []; az, el = np.radians(photo["sun"]); sun = np.array([math.sin(az)*math.cos(el), math.sin(el), -math.cos(az)*math.cos(el)])
+    dx, dz = align(I, x0, z0, st, [q for b in A.load("buildings") for q in polys(b["g"])]); x0, z0 = x0-dx, z0-dz; leaf = (I[..., 3]-I[..., 0])/(I[..., 3]+I[..., 0]+1)
     for e in A.load("segments"):
         if e.get("class") not in ("residential", "secondary", "tertiary", "primary", "trunk"): continue
-        for t in np.arange(12, e["g"].length-12, 4): q = e["g"].interpolate(t); j, i = int((q.x-x0)/st), int((q.y-z0)/st); road += [I[i, j]] if 0 <= i < H and 0 <= j < W and I[i, j].any() else []
-    ref = np.median(np.array(road), 0); gain = ASPHALT/lin(ref/255.); print("asphalt in the photo", ref, "from", len(road), "samples")
+        for t in np.arange(12, e["g"].length-12, 4):
+            q = e["g"].interpolate(t); j, i = int((q.x-x0)/st), int((q.y-z0)/st)
+            if 0 <= i < H and 0 <= j < W and I[i, j, :3].any(): road.append(I[i, j, :3]); at.append((q.x, q.y))
+    road = np.array(road); tree = cKDTree(at); veg = np.quantile([leaf[int((z-z0)/st), int((x-x0)/st)] for x, z in at], .8)+.06; print("photo shift", (dx, dz), "asphalt", np.median(road, 0), "from", len(road), "samples; leaves above", round(float(veg), 2))
     for v in roofs.values():
         for r in v:
-            p = Polygon(r["p"]).buffer(-.8); a, b, c, d = p.bounds if not p.is_empty else (0, 0, 0, 0); X, Z = np.meshgrid(np.arange(a, c, st), np.arange(b, d, st)); m = shapely.contains_xy(p, X, Z); j, i = ((X[m]-x0)/st).astype(int), ((Z[m]-z0)/st).astype(int); ok = (i >= 0) & (j >= 0) & (i < H) & (j < W); q = I[i[ok], j[ok]].astype(float)
-            q = q[q.sum(1) > 0]
-            if len(q) < 25: continue
-            q = q[q.sum(1) >= np.median(q.sum(1))]; c = lin(np.median(q, 0)/255.)*gain/slope_gain(r); c += (c.mean()-c)*(.75 if c[2] > c[0] else .25); r["c"] = [round(float(t), 3) for t in np.clip(c, .015, .7)]; k += 1
-    print("roof sections with a photo colour", k)
+            p = Polygon(r["p"]).buffer(-1.0); a, b, c, d = p.bounds if not p.is_empty else (0, 0, 0, 0); X, Z = np.meshgrid(np.arange(a, c, st), np.arange(b, d, st)); m = shapely.contains_xy(p, X, Z); j, i = ((X[m]-x0)/st).astype(int), ((Z[m]-z0)/st).astype(int); ok = (i >= 0) & (j >= 0) & (i < H) & (j < W); i, j = i[ok], j[ok]; q = I[i, j, :3][leaf[i, j] < veg]
+            if len(q) < max(14, .35*len(i)): continue
+            gain = ASPHALT/lin(np.median(road[tree.query(np.mean(r["p"], 0), 250)[1]], 0)/255.)
+            q = q[q.sum(1) >= np.median(q.sum(1))]; c = lin(np.median(q, 0)/255.)*gain/slope_gain(r, sun); c += (c.mean()-c)*(.75 if c[2] > c[0] else .25); r["c"] = [round(float(t), 3) for t in np.clip(c, .015, .7)]; k += 1
+    print("roof sections with a photo colour", k, "of", sum(map(len, roofs.values())))
     flat = [r for v in roofs.values() for r in v if r["s"] == "flat"]; X = np.array([(math.log(r["i"]+1), math.log(np.mean(r["c"]))) for r in flat if "c" in r]); m, c = np.polyfit(X[:, 0], X[:, 1], 1); print("flat roofs: brightness from laser return, correlation %.2f on %d" % (np.corrcoef(X.T)[0, 1], len(X)))
     for r in flat:
         if "c" not in r: r["g"] = round(float(np.clip(math.exp(c+m*math.log(r["i"]+1)), .03, .55)), 3)

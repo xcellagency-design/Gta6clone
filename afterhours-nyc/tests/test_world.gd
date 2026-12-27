@@ -15,7 +15,7 @@ func _cover(area: String) -> void:
 	for c in w.cells.values(): if c.state == WorldStreamer.READY: ready += 1
 	check(ready == w.cells.size(), "all %d cells load" % w.cells.size())
 	w.set_process(false); await ticks(3)
-	var space := get_world_3d().direct_space_state; var box := Barriers.playable(w.manifest).grow(-6.0); var n := 0; var miss := 0; var gaps := 0; var thin := {}; var gap_at := []; var worst := 0.0; var worst_at := Vector2.ZERO; var steep := 0; var blocked := {}; var spots := []
+	var space := get_world_3d().direct_space_state; var box := Barriers.playable(w.manifest).grow(-6.0); var n := 0; var miss := 0; var gaps := 0; var thin := {}; var gap_at := []; var worst := 0.0; var worst_at := Vector2.ZERO; var steep := []; var blocked := {}; var spots := []
 	var q := PhysicsShapeQueryParameters3D.new(); var bs := BoxShape3D.new(); bs.size = Vector3(1.8, 0.9, 3.0); q.shape = bs; q.collision_mask = 1
 	for e in w.graph.edges:
 		for i in e.pts.size() - 1:
@@ -29,14 +29,14 @@ func _cover(area: String) -> void:
 				if w.terrain.is_ancestor_of(hit.collider): gaps += 1; thin[e.street + "/" + e.kind] = thin.get(e.street + "/" + e.kind, 0) + 1; if thin.size() < 9: gap_at.append(p.round())  # the coarse fallback showed through
 				var err := absf(hit.position.y - gy)
 				if err > worst: worst = err; worst_at = p
-				if hit.normal.y < 0.9: steep += 1
+				if hit.normal.y < 0.9: steep.append("%s %s/%s" % [p.snappedf(0.1), e.street, e.kind])
 				var d := (b - a).normalized(); q.transform = Transform3D(Basis(Vector3.UP, atan2(d.x, d.y)), Vector3(p.x, hit.position.y + 0.85, p.y))
 				for h in space.intersect_shape(q, 2): blocked[e.street + "/" + e.kind] = blocked.get(e.street + "/" + e.kind, 0) + 1; spots.append("%s %s" % [p.round(), h.collider.get_meta(&"surface", h.collider.name)]); break
 	check(n > 500, "%d road points tested" % n); check(miss == 0, "no holes in the road (%d misses)" % miss)
 	var alley := func(k: String) -> bool: return k.ends_with("/service") or k.ends_with("/unknown")
 	check(thin.keys().all(alley), "every street stands on its own collision, not the coarse fallback"); check(blocked.keys().all(alley), "street centre lines are clear of solid objects %s" % [blocked])
 	# known issue: a few unnamed service alleys run through mapped buildings or unpaved lots
-	check(gaps <= 21 and spots.size() <= 7, "alleys: %d of %d points on fallback ground, %d blocked %s" % [gaps, n, spots.size(), spots]); check(steep == 0, "no near-vertical road faces (%d)" % steep)
+	check(gaps <= 21 and spots.size() <= 7, "alleys: %d of %d points on fallback ground, %d blocked %s" % [gaps, n, spots.size(), spots]); check(steep.is_empty(), "no near-vertical road faces %s" % [steep])
 	between(worst, 0.0, 0.35, "largest road / terrain-grid mismatch, m, at %s" % worst_at.round())
 
 ## Moves the streaming focus along a real route at constant speed in real time, building meshes as

@@ -7,7 +7,8 @@
 - A few unnamed service alleys are flawed: 7 sampled points pass through a building and 21 lack their own paving. Named streets have none.
 - Roofs and trees follow a 2014 survey: anything built, raised, felled or planted since is wrong. 359 buildings could not be fitted: 288 keep a height from the map data and 71 a guess. 689 fits are approximate (dormers, or a tree overhead).
 - Dormers, porches and bay windows are not reconstructed. **Walls, doors, windows, materials and colours are generated and do not match the real buildings.** Matching them needs openly licensed street photos.
-- Roof colours exist only where the 2012 photos reach (southern third); other pitched roofs have a generated colour.
+- Roof colours are one average per roof section, scaled to nearby road surface, so they are close rather than exact. About a sixth of sections are hidden by trees or too small and have a generated colour or a brightness from laser strength.
+- Paved ground under tree crowns cannot be seen and stays lawn. Dry or bare soil can be taken for paving. Stall lines, kerbs and parked cars in lots are generated. Swimming pools are not built.
 - Business types come from map data that may be out of date. About a fifth of them have no matching sign.
 - The railway viaduct has a bare deck without tracks.
 - One building was dropped because its footprint overlapped a road.

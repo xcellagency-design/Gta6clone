@@ -12,6 +12,7 @@ images were inspected. "Performance verified" needs a real GPU, so nothing rende
 | Valley Stream slice: 224 cells, 64.6 km of road, 5,374 buildings | Tested, visually verified |
 | Building heights and roof shapes from the 2014 aerial laser survey (93 % of buildings) | Tested against the raw points, visually verified |
 | Trees at surveyed positions; shop signs by recorded trade | Visually verified in a few places |
+| Roof colours, car parks and yards from the 2024 aerial photo | Ground: 88 % of mapped car parks recognised; visually verified in a few places |
 | Proving ground | Tested, visually verified |
 | Cell streaming with route prediction | Tested to 150 mph headless |
 | Cameras: chase, far, hood, bumper, cockpit, orbit | Implemented; far and bumper not inspected |

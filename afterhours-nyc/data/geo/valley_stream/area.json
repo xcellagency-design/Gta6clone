@@ -10,7 +10,7 @@
  "fetch_margin_deg": 0.002,
  "seed": 11580,
  "cell_size_m": 128,
- "attribution": "\u00a9 OpenStreetMap contributors, Overture Maps Foundation (ODbL 1.0). Building footprints: Microsoft (ODbL). Terrain and laser survey: USGS 3DEP (public domain). Roof colours derived from NOAA aerial photos.",
+ "attribution": "\u00a9 OpenStreetMap contributors, Overture Maps Foundation (ODbL 1.0). Building footprints: Microsoft (ODbL). Terrain and laser survey: USGS 3DEP (public domain). Roof colours and paved areas derived from USDA NAIP aerial photos (public domain).",
  "spawns": {},
  "lidar": {
   "shift": [
