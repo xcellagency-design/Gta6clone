@@ -6,7 +6,7 @@
 **World**
 - A few unnamed service alleys are flawed: 7 sampled points pass through a building and 21 lack their own paving. Named streets have none.
 - Roofs and trees follow a 2014 survey: anything built, raised, felled or planted since is wrong. 359 buildings could not be fitted: 288 keep a height from the map data and 71 a guess. 689 fits are approximate (dormers, or a tree overhead).
-- Dormers, porches and bay windows are not reconstructed. **Walls, doors, windows, materials and colours are generated and do not match the real buildings.** Matching them needs openly licensed street photos.
+- Awnings, porches, canopies and cornices are generated, not surveyed. Dormers and bay windows are missing. **Walls, doors, windows, materials and colours are generated and do not match the real buildings.** Matching them needs openly licensed street photos.
 - Roof colours are one average per roof section, scaled to nearby road surface, so they are close rather than exact. About a sixth of sections are hidden by trees or too small and have a generated colour or a brightness from laser strength.
 - Paved ground under tree crowns cannot be seen and stays lawn. Dry or bare soil can be taken for paving. Stall lines, kerbs and parked cars in lots are generated. Swimming pools are not built.
 - Business types come from map data that may be out of date. About a fifth of them have no matching sign.
@@ -14,6 +14,9 @@
 - One building was dropped because its footprint overlapped a road.
 
 **Car and driving**
+- The V10 has a working name and no badge. Its sound is synthesised and has not been listened to. Its cabin is simpler than the Vesper's.
+- Both cars share one licence plate and the same brake model.
+- Rivals always drive the player's model, so a race has no mixed grid.
 - The cockpit has no driver, hands or mirror reflections; its map screen is a fixed picture.
 - The plate and small lamps are hard to read at low resolution.
 - Kerbs are felt as steps because tyres touch at one point. There is no damage.

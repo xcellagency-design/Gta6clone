@@ -4,6 +4,9 @@ Every asset is original output of a script here unless noted. No AI image, model
 
 | Assets | Source | Rights | State |
 |---|---|---|---|
+| `assets/vehicles/v10.glb`, `wheel_v10_*` | `tools/blender/build_v10.py` | Project | 49k triangles; fictional design, no reference mesh. Wheel positions, tail lamps and exhaust layout follow ChatGPT's VS03 fit model |
+| `assets/props/cornice`, `coping`, `canopy`, `porch_deep` | ChatGPT, delivery VS03, unchanged files | Project | Supplied by the owner 2026-12-27; not made by a script here |
+| `assets/audio/engine_v10_*`, `pbr/gauge_v10.png` | `tools/make_audio.py`, `tools/make_car_maps.py` | Project | Synthesised |
 | `assets/vehicles/vesper.glb`, wheels, brake | `tools/blender/build_vehicles.py` | Project | 43k triangles; fictional design, no reference mesh |
 | `assets/vehicles/street_*.glb` | same | Project | Placeholder parked and traffic cars |
 | `assets/people/*.glb` | `tools/blender/build_people.py` | Project | Prototype; five bodies lofted from numbers, no scan or reference mesh |

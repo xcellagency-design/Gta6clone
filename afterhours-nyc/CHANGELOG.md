@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0 - 2026-12-27: a second hero car
+- **V10 Prototype:** an original mid-engine car you can pick under Garage, Car. Own body, cockpit, dials, three wheel designs, ten-cylinder engine sound, handling and camera positions. The Vesper stays the default.
+- Each car keeps its own paint, set-up and parts. Older saves load, and their choices stay with the Vesper.
+- Rivals drive the same model as you.
+- **Fixed: awnings, porches, downpipes, meters and door steps were missing from most buildings since 0.4.0.** They were built facing inwards, hidden behind the wall. A new test checks that each one is on the outside.
+- Shop fronts get cornices and roof edges, some houses a deep porch, and larger buildings a canopy over the door.
+- `tools/check_wheel_clearance.py` measures the gap between tyres and body through steering and suspension travel.
+
 ## 0.4.1 - 2026-12-27: real roofs and yards
 - **Roof colours everywhere:** 5,294 of 6,388 roof sections take their colour from the USDA aerial photo of July 2024 (was 1,457). It replaces the 2012 NOAA photo.
 - **Real car parks and yards:** 93,034 m2 of car parks and 76,132 m2 of paved yards and forecourts, found where two aerial photos agree, replace invented lawn. Larger lots get stall lines and parked cars; their layout is generated.

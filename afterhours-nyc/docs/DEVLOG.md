@@ -15,6 +15,10 @@
 - **Invisible trails.** Trail3D has its own vertex layout for camera-facing ribbons and needs an explicit bounding box when its material is custom.
 - **Dark undersides.** The sky below the horizon was black, so shaded car panels and eaves were too. It now carries light bounced from the ground.
 
+## 2026-12-27, second car
+- **Parts inside the walls.** New roof trims did not appear, and neither did awnings that older screenshots showed. Survey fitting in 0.4.0 changed the direction of some outlines; the walls corrected for it, the parts kit did not. The tests had counted parts without asking where they were. Rays now check it: 986 of 1,271 near the start were wrong, now none of 1,657.
+- **A car that drove off the test pad.** The V10 seemed to spin at top speed. It had left the end of an 8 km pad, which only the slower Vesper fitted on.
+
 ## 2026-12-27
 Built the pipeline, car, world, races and menus in one day.
 

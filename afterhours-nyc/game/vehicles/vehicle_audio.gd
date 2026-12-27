@@ -2,7 +2,8 @@ class_name VehicleAudio
 extends Node3D
 ## Engine, tyre, wind and impact sound for one vehicle, crossfaded from procedural loops.
 
-const RPMS := [900, 1800, 3000, 4300, 5700, 7100]
+## Recorded engine speeds per sound set; a spec picks its set with engine.sound.
+const SETS := {"": [900, 1800, 3000, 4300, 5700, 7100], "v10": [1000, 2000, 3300, 4700, 6200, 7500, 8600]}
 const DIR := "res://assets/audio/"
 var car: VehicleController
 var player := true
@@ -24,8 +25,9 @@ static func stream(n: String, looped := false) -> AudioStreamWAV:
 func setup(c: VehicleController, is_player := true) -> void:
 	car = c; player = is_player
 	var step := 1 if player else 2
-	for i in range(0, RPMS.size(), step):
-		_on.append([RPMS[i], _play("engine_on_%d" % RPMS[i])]); _off.append([RPMS[i], _play("engine_off_%d" % RPMS[i])])
+	var id: String = c.spec.engine.get("sound", ""); var rpms: Array = SETS[id]; var pre := id + "_" if id else ""
+	for i in range(0, rpms.size(), step):
+		_on.append([rpms[i], _play("engine_%son_%d" % [pre, rpms[i]])]); _off.append([rpms[i], _play("engine_%soff_%d" % [pre, rpms[i]])])
 	for n in (["squeal", "road", "wind", "wet", "gravel"] if player else ["squeal"]): _loops[n] = _play(n)
 	_one = _source(); add_child(_one)
 	if player: Events.vehicle_impact.connect(_on_impact)
@@ -43,7 +45,7 @@ func _process(dt: float) -> void:
 	if car == null: return
 	var rpm := car.drive.rpm(); var th := car.throttle if car.drive.gear >= 0 else car.brake
 	_load = move_toward(_load, 0.0 if car.drive.shifting() else th, dt * 9.0)
-	var ev: float = Settings.get_value("engine_volume") * lerpf(0.34, 0.62, rpm / 7000.0)
+	var ev: float = Settings.get_value("engine_volume") * lerpf(0.34, 0.62, rpm / float(car.spec.engine.redline_rpm))
 	if car.spec.engine.type == "electric": ev *= 0.12
 	_blend(_on, rpm, ev * (0.25 + 0.75 * _load)); _blend(_off, rpm, ev * 0.75 * (1.0 - _load))
 	var slip := 0.0; var grass := 0.0

@@ -1,0 +1,46 @@
+{
+ "schema": 1,
+ "id": "v10_prototype",
+ "name": "V10 Prototype",
+ "maker": "Working name; maker and model are not chosen yet",
+ "category": "mid_engine_super",
+ "mesh": "res://assets/vehicles/v10.glb",
+ "wheel_styles": {"v10_y7": "Twin seven", "v10_mesh10": "Mesh ten", "v10_solid5": "Solid five"},
+ "mass_kg": 1440,
+ "com": [0.0, 0.43, -0.18],
+ "inertia_scale": [1.0, 0.95, 1.10],
+ "body_size": [2.00, 0.72, 4.50],
+ "hull": [[0.26, 2.20, 0.70], [0.44, 2.22, 0.60], [0.76, 1.10, 0.92], [1.12, 0.20, 0.56], [1.14, -0.40, 0.56], [0.86, -2.12, 0.86], [0.32, -2.18, 0.86], [0.18, 0.0, 0.92], [0.60, 0.0, 0.98]],
+ "wheels": {
+  "front_z": 1.32, "rear_z": -1.32, "half_track": 0.82, "front_half_track": 0.84, "radius": 0.34, "width": 0.30, "front_width": 0.25, "inertia": 1.35
+ },
+ "points": {
+  "tail_lamps": [0.66, 0.690, -2.23], "exhausts": [0.57, 0.345, -2.25], "head_lamps": [0.0, 0.95, 2.35], "tail_glow": [0.0, 0.62, -3.0],
+  "hood_cam": [0.0, 1.02, 1.02], "bumper_cam": [0.0, 0.50, 2.34], "cockpit_cam": [0.345, 0.985, 0.03], "chase": [5.1, 1.55, 0.88]
+ },
+ "suspension": {
+  "rest_length": 0.30, "travel": 0.13,
+  "front": {"spring": 47000, "bump": 3600, "rebound": 5600, "arb": 26000},
+  "rear": {"spring": 62000, "bump": 4300, "rebound": 6800, "arb": 17000}
+ },
+ "tires": {
+  "front": {"mu": 1.20, "peak_slip": 0.100, "peak_angle_deg": 6.8, "falloff": 0.86, "load_sensitivity": 0.11},
+  "rear": {"mu": 1.28, "peak_slip": 0.100, "peak_angle_deg": 6.4, "falloff": 0.88, "load_sensitivity": 0.10},
+  "relaxation_m": 0.24, "rolling_resistance": 0.013
+ },
+ "engine": {
+  "type": "combustion", "sound": "v10", "idle_rpm": 950, "redline_rpm": 8500, "limiter_rpm": 8650, "inertia": 0.13,
+  "torque_curve": [[700, 220], [1500, 330], [2500, 405], [3500, 455], [4500, 495], [5500, 525], [6500, 530], [7500, 510], [8500, 470], [8900, 250]],
+  "friction_nm": [26, 0.0075],
+  "turbo": {"gain": 0.0, "spool_rpm": 2800, "spool_time": 0.6}
+ },
+ "gauge": {"map": "pbr/gauge_v10", "rpm": 10000, "mph": 220},
+ "drivetrain": {
+  "layout": "awd", "front_split": 0.32, "gears": [3.13, 2.19, 1.63, 1.29, 1.03, 0.84, 0.69], "reverse": 2.9, "final_drive": 3.75,
+  "efficiency": 0.87, "shift_time": 0.09, "clutch_nm": 900,
+  "diff": {"preload_nm": 80, "power_lock": 0.45, "coast_lock": 0.30}
+ },
+ "brakes": {"max_nm": 7600, "front_bias": 0.58, "handbrake_nm": 3200},
+ "steering": {"max_deg": 35, "ackermann": 0.5},
+ "aero": {"cd_a": 0.72, "cl_front": 0.22, "cl_rear": 0.42}
+}

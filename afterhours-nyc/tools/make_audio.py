@@ -13,21 +13,27 @@ def shape(x, f):  # multiply spectrum by f(freq)
     X = np.fft.rfft(x); return np.fft.irfft(X*f(np.fft.rfftfreq(len(x), 1/SR)), len(x))
 def band(lo, hi, o=2): return lambda f: 1/np.sqrt(1+(lo/np.maximum(f, 1e-3))**(2*o))/np.sqrt(1+(f/hi)**(2*o))
 
-def engine(rpm, load):
+def engine(rpm, load, firing=(4, (1.0, .90, 1.05, .94), (0, .012, -.010, .006)), body=((95, 2.2, 1.0), (210, 3.0, .75), (470, 3.5, .42, .20), (980, 4, .22, .07), (2100, 4, .09, .02)), drive=2.2):
     cyc = 120/rpm; n = max(4, round(1.1/cyc)); N = round(n*cyc*SR); t = np.arange(N)/SR; src = np.zeros(N)
-    amp = np.array([1.0, .90, 1.05, .94]); jit = np.array([0, .012, -.010, .006])
+    cyl, amp, jit = firing; amp, jit = np.array(amp), np.array(jit)
     for c in range(n):
-        for k in range(4):  # inline four, even fire with small cylinder-to-cylinder differences
-            p = (c+(k+jit[k])/4)*cyc*SR; i = int(p); a = amp[k]*(1+.05*R.normal()); w = int(SR*cyc/4*.42)
+        for k in range(cyl):  # even fire with small cylinder-to-cylinder differences
+            p = (c+(k+jit[k])/cyl)*cyc*SR; i = int(p); a = amp[k]*(1+.05*R.normal()); w = int(SR*cyc/cyl*.42)
             s = np.sin(np.linspace(0, np.pi, w))**1.5; src[(i+np.arange(w)) % N] += a*s
     src -= src.mean()
-    res = lambda f: sum(g/np.sqrt((1-(f/f0)**2)**2+(f/(q*f0))**2) for f0, q, g in ((95, 2.2, 1.0), (210, 3.0, .75), (470, 3.5, .42 if load else .20), (980, 4, .22 if load else .07), (2100, 4, .09 if load else .02)))
+    res = lambda f: sum(g/np.sqrt((1-(f/f0)**2)**2+(f/(q*f0))**2) for f0, q, *g_ in body for g in (g_[0] if load else g_[-1],))
     x = shape(src, res); x /= np.abs(x).max()
     nz = shape(R.normal(size=N), band(500, 3800 if load else 1600)); nz /= np.abs(nz).max(); env = np.abs(src)/np.abs(src).max()
     x = x + nz*(.05+.22*env)*(1.0 if load else .5); mech = shape(R.normal(size=N), band(2500, 6500))/3; x += mech*.02*(rpm/7000)
-    return np.tanh(x*(2.2 if load else 1.1))
+    return np.tanh(x*(drive if load else drive*.5))
 for r in (900, 1800, 3000, 4300, 5700, 7100):
     save(f"engine_on_{r}", engine(r, True)); save(f"engine_off_{r}", engine(r, False), .6)
+# ten cylinders at an even 72 degrees: a higher, tighter note with more upper harmonics
+V10 = (10, (1.0, .93, 1.04, .95, 1.02, .92, 1.05, .96, .98, .94), (0, .010, -.008, .006, -.004, .009, -.010, .004, .007, -.006))
+RV, R = R, np.random.default_rng(10)   # own random stream, so the other sounds stay as they were
+for r in (1000, 2000, 3300, 4700, 6200, 7500, 8600):
+    for on in (True, False): save(f"engine_v10_{'on' if on else 'off'}_{r}", engine(r, on, V10, ((120, 2.0, .8), (310, 2.6, .9, .7), (690, 3.2, .75, .32), (1450, 3.6, .48, .12), (3100, 4, .20, .04)), 2.6), .8 if on else .6)
+R = RV
 N = SR*2; T = np.arange(N)/SR
 m = 1+.018*np.sin(2*np.pi*5*T)+.01*np.sin(2*np.pi*11.5*T); ph = 2*np.pi*np.cumsum(m)/SR
 sq = sum(a*np.sin(round(f*2)/2*ph*1.0) for f, a in ((870, 1), (1310, .55), (1745, .4), (2630, .18))); g = .6+.4*shape(R.normal(size=N), band(3, 14))*8

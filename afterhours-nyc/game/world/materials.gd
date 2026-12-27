@@ -75,6 +75,7 @@ static func _make(n: String, far: bool) -> Material:
 		"bench": return surface("wood", Color(0.17, 0.11, 0.065), 0.6)
 		"concrete": return surface("concrete", Color(0.30, 0.29, 0.27), 1.5)
 		"brick": return surface("brick", Color(0.17, 0.085, 0.06), 0.96)
+		"awning": return world("cloth", far)
 		"painted": return surface("wood", Color(0.50, 0.49, 0.46), 1.0, {"relief": 0.5, "contrast": 0.35, "roughness": 0.6})
 		"iron": return surface("concrete", Color(0.055, 0.050, 0.046), 0.7, {"metallic": 0.6, "relief": 0.0, "contrast": 0.5, "roughness": 0.55})
 		"unit": return surface("stucco", Color(0.42, 0.42, 0.40), 1.2, {"relief": 0.0, "contrast": 0.5, "roughness": 0.5})

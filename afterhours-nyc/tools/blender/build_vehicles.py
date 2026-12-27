@@ -70,23 +70,27 @@ class Body:
         p = np.array(pts); return np.column_stack([pchip(u, p[:, 0])(U), pchip(u, p[:, 1])(U)]), U
 
 def build_body(name, P, hi=True):
-    B = Body(P); L0, L1 = P["zs"][0], P["zs"][-1]; nz, nu = (130, 28) if hi else (46, 13)
+    B = P.get("section", Body)(P); L0, L1 = P["zs"][0], P["zs"][-1]; nz, nu = (130, 28) if hi else (46, 13)
     keyz = [w for a in P["axles"] for w in (a-P["arch"], a, a+P["arch"])] + P.get("cuts", []); zz = np.unique(np.round(np.concatenate([np.linspace(L0, L1, nz), keyz if hi else [g+d for g in P.get("gaps", []) for d in (-.006, .006)]]), 3))
     if not hi: gp = [g+d for g in P.get("gaps", []) for d in (-.006, .006)]; zz = np.array([z for z in zz if z in np.round(gp, 3) or all(abs(z-g) > .03 for g in gp)])
     zz = zz[np.concatenate([[True], np.diff(zz) > .009])]
     S = [B.lower(z, nu)[0] for z in zz]; U = B.lower(0, nu)[1]; k = len(U); root = bpy.data.objects.new(name, None); bpy.context.collection.objects.link(root)
     V = np.array([(x, y, z) for z, s in zip(zz, S) for x, y in s]); F = []; M = []; part = []
-    def inside(v): return any((v[2]-a)**2 + (v[1]-P["wheel_y"])**2 < P["arch"]**2 for a in P["axles"]) and v[0] > P["track"]/2-.24
-    ins = np.array([inside(v) for v in V])
+    slot = "well" in P   # arch sides run straight down below the axle, for a tyre at full droop
+    def inside(v): return any((v[2]-a)**2 + ((v[1]-P["wheel_y"]) if not slot or v[1] > P["wheel_y"] else 0)**2 < P["arch"]**2 for a in P["axles"]) and v[0] > P["track"]/2-.24
+    ins = np.array([inside(v) and U[i % k] < P.get("arch_u", 9) for i, v in enumerate(V)])
     for i in range(len(zz)-1):
         for j in range(k-1):
             q = [i*k+j, i*k+j+1, (i+1)*k+j+1, (i+1)*k+j]
             if ins[q].all(): continue
             zc, uc = V[q].mean(0)[2], U[[t % k for t in q]].mean()
-            if hi and uc > .72 and P.get("open", (9, 9))[0] < zc < P.get("open", (9, 9))[1]: continue
+            if "well" in P and uc < .165 and V[q].mean(0)[0] > .42 and any(abs(zc-a) < P["arch"] for a in P["axles"]): continue   # no floor under the tyres
+            if hi and uc > P.get("open_u", .72) and P.get("open", (9, 9))[0] < zc < P.get("open", (9, 9))[1]: continue
             F.append(q)
     for i in np.where(ins)[0]:  # snap leftover interior verts to the arch circle
-        a = min(P["axles"], key=lambda t: abs(t-V[i, 2])); d = np.array([V[i, 1]-P["wheel_y"], V[i, 2]-a]); r = np.hypot(*d); d = d/r if r > 1e-6 else np.array([1, 0]); V[i, 1], V[i, 2] = P["wheel_y"]+d[0]*P["arch"], a+d[1]*P["arch"]
+        a = min(P["axles"], key=lambda t: abs(t-V[i, 2]))
+        if slot and V[i, 1] < P["wheel_y"]: V[i, 2] = a+math.copysign(P["arch"], V[i, 2]-a); continue
+        d = np.array([V[i, 1]-P["wheel_y"], V[i, 2]-a]); r = np.hypot(*d); d = d/r if r > 1e-6 else np.array([1, 0]); V[i, 1], V[i, 2] = P["wheel_y"]+d[0]*P["arch"], a+d[1]*P["arch"]
     pan = P["panels"]
     for q in F:
         c = V[q].mean(0); uu = U[[t % k for t in q]].mean(); pn, m = "body", "paint"
@@ -107,7 +111,7 @@ def build_body(name, P, hi=True):
     for n_ in names:
         idx = [i for i in range(len(F)) if not hi or part[i] == n_]; f2 = [F[i] for i in idx]; m2 = [M[i] for i in idx]
         nV = len(V); W = np.vstack([V, V*[-1, 1, 1]]); ff = f2 + [tuple(x+nV for x in reversed(q)) for q in f2]
-        o = obj(n_ if hi else name+"_body", W, ff, m2+m2, root)
+        o = obj(n_ if hi else name+"_body", W, ff, m2+m2, root, P.get("smooth", 40))
         bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
         if hi and n_ not in ("chassis",):
             bmesh.ops.inset_region(bm, faces=bm.faces[:], thickness=.006, depth=0, use_boundary=True, use_even_offset=True)
@@ -123,7 +127,7 @@ def build_body(name, P, hi=True):
         door = [F[i] for i in range(len(F)) if part[i] == "door" and V[list(F[i])].mean(0)[1] > .30]; ids = sorted({v for q in door for v in q}); mp = {v: i for i, v in enumerate(ids)}
         for sd in (1, -1): obj("door_card", V[ids]*[sd, 1, 1]-[sd*.055, 0, 0], [tuple(mp[v] for v in (q[::-1] if sd > 0 else q)) for q in door], "interior", root)
     # wheel wells
-    for a in P["axles"]:
+    for a in P["axles"] if "well" not in P else ():
         for sd in (1, -1):
             r = P["arch"]; an = np.linspace(-.25*math.pi, 1.25*math.pi, 15 if hi else 7); xs = (P["track"]/2+.085, P["track"]/2-.26); v = [(sd*x, P["wheel_y"]+r*math.sin(t), a+r*math.cos(t)) for t in an for x in xs]; f = [(2*i, 2*i+1, 2*i+3, 2*i+2) for i in range(len(an)-1)]
             cen = len(v); v.append((sd*xs[1], P["wheel_y"], a)); f += [(2*i+1, cen, 2*i+3) for i in range(len(an)-1)]

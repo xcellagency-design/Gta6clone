@@ -6,7 +6,7 @@ func run() -> void:
 	match args[0] if args.size() else "controls":
 		"controls": await _controls()
 		"cost": await _cost()
-		"race": await _race(args[1], int(args[2]) if args.size() > 2 else 0)
+		"race": await _race(args[1], int(args[2]) if args.size() > 2 and args[2].is_valid_int() else 0, "v10_prototype" if "v10" in args else "")
 
 func _key(k: Key, down: bool) -> void:
 	var e := InputEventKey.new(); e.physical_keycode = k; e.keycode = k; e.pressed = down; Input.parse_input_event(e)
@@ -46,10 +46,12 @@ func _cost() -> void:
 	var out := OS.get_environment("BENCH_OUT")
 	if out: var f := FileAccess.open(out.path_join("physics_cost.csv"), FileAccess.WRITE); if f: f.store_string(csv)
 
-func _race(id: String, laps: int) -> void:
+func _race(id: String, laps: int, car := "") -> void:
 	var def: Dictionary = Session.races().filter(func(r): return r.id == id)[0]; Session.store.data = SaveStore.fresh(); var cash: int = Session.store.data.cash
+	if car: Session.store.data.car = car
 	var d := _open(def.area, id, def.get("sky", "after_rain")); var r := d.race; if not check(r != null, "race loads"): return
 	if laps: r.laps = laps
+	if car: check(r.entrants.all(func(e): return e.car.spec.id == car), "everyone drives the %s" % car)
 	check(r.entrants.size() == def.opponents.size() + 1, "%d cars on the grid" % r.entrants.size()); d.input.enabled = false; d.input.car = null
 	var ai := AiDriver.new(); ai.car = d.player; ai.line = r.line; ai.index = r.entrants[0].index; ai.skill = 0.96; ai.others = r.entrants.map(func(e): return e.car); add_child(ai)
 	var got := []; r.finished.connect(func(x: Dictionary) -> void: got.append(x))

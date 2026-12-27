@@ -6,10 +6,10 @@ extends RefCounted
 const CARS := ["street_sedan", "street_suv", "street_hatch", "street_van"]
 const PAINT := ["#c9cbcc", "#1b1d20", "#7e8387", "#e6e5df", "#37404a", "#5a0f14", "#203a5c", "#8a8173", "#0f1113", "#a9adaf", "#2f4a3b", "#6d7479", "#e2e4e4", "#3b2a22", "#24303a", "#95322a"]
 const RANGE := {"tree": 0.0, "lamp": 330.0, "pole": 330.0, "pole_lamp": 330.0, "signal": 330.0, "car": 210.0, "stop": 170.0, "hydrant": 90.0, "bench": 120.0, "mailbox": 120.0, "bus_stop": 230.0,
-	"stoop": 130.0, "porch": 230.0, "chimney": 330.0, "pipe": 70.0, "gutter": 110.0, "hvac": 250.0, "vent": 130.0, "cond": 90.0, "meter": 50.0, "bin": 110.0, "fence": 170.0, "awning": 230.0, "manhole": 45.0, "drain": 45.0, "shrub": 140.0}
+	"stoop": 130.0, "porch": 230.0, "chimney": 330.0, "pipe": 70.0, "gutter": 110.0, "hvac": 250.0, "vent": 130.0, "cond": 90.0, "meter": 50.0, "bin": 110.0, "fence": 170.0, "awning": 230.0, "manhole": 45.0, "drain": 45.0, "shrub": 140.0, "cornice": 150.0, "coping": 230.0, "canopy": 170.0, "porch_deep": 230.0}
 const PAIRED := ["stoop", "fence"]                      # two meshes, chosen by variant
-const TINTS := {"awning": ["#5b1a1c", "#1d3a2c", "#1c2c4a", "#6b5a3c", "#2a2a2c", "#7a3418", "#3c4a50", "#8a7f6a"], "bin": ["#1f3d2b", "#1d2f52", "#3a3c3e"], "car": PAINT}
-const CASTS := ["tree", "car", "bus_stop", "pole", "pole_lamp", "lamp", "porch", "awning", "chimney", "hvac", "fence", "shrub", "bin", "cond", "stoop"]
+const TINTS := {"canopy": ["#1c2c4a", "#5b1a1c", "#1d3a2c", "#2a2a2c", "#4a4038", "#1f3440", "#3a1f2a", "#6b5a3c"], "awning": ["#5b1a1c", "#1d3a2c", "#1c2c4a", "#6b5a3c", "#2a2a2c", "#7a3418", "#3c4a50", "#8a7f6a"], "bin": ["#1f3d2b", "#1d2f52", "#3a3c3e"], "car": PAINT}
+const CASTS := ["tree", "car", "bus_stop", "pole", "pole_lamp", "lamp", "porch", "awning", "chimney", "hvac", "fence", "shrub", "bin", "cond", "stoop", "canopy", "porch_deep", "cornice"]
 static var _shared: PropLibrary
 static var quality_range := 1.0
 
@@ -69,7 +69,7 @@ func populate(parent: Node3D, kind: String, rows: PackedFloat32Array) -> void:
 			var i := list[k]; var s := rows[i + 4]; var sc := Vector3.ONE
 			match kind:
 				"tree", "shrub": sc *= s
-				"gutter", "awning": sc.x = s   # one-metre lengths stretched to fit
+				"gutter", "awning", "cornice", "coping": sc.x = s   # one-metre lengths stretched to fit
 				"pipe": sc.y = s
 			mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, rows[i + 3]) * Basis.from_scale(sc), Vector3(rows[i], rows[i + 1], rows[i + 2])))
 			if TINTS.has(kind): var pal: Array = TINTS[kind]; mm.set_instance_color(k, Color(pal[(int(rows[i + 5]) >> (2 if kind == "car" else 0)) % pal.size()]).srgb_to_linear())

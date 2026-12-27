@@ -13,8 +13,7 @@ var _spin := true
 
 func _ready() -> void:
 	RenderingServer.global_shader_parameter_set("night", 1.0); RenderingServer.global_shader_parameter_set("wetness", 0.0); RenderingServer.global_shader_parameter_set("rain", 0.0)
-	_room(); car = VehicleController.new(); car.freeze = true; car.configure(Garage.build(VehicleSpec.load_spec("halloran_vesper"), Session.store.data), VehicleSpec.load_preset("street")); add_child(car); car.set_physics_process(false)
-	visual = VehicleVisual.new(); car.add_child(visual); visual.setup(car, Session.store.data.look, true); visual.set_lights(false)
+	_room(); _show_car()
 	cam.fov = 34.0; cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(cam); cam.current = true
 	add_child(layer); var r := Control.new(); r.set_anchors_preset(Control.PRESET_FULL_RECT); r.theme = UiKit.theme(); r.mouse_filter = Control.MOUSE_FILTER_IGNORE; layer.add_child(r)
 	var shade := TextureRect.new(); var g := Gradient.new(); g.set_color(0, Color(0.03, 0.035, 0.04, 0.92)); g.set_color(1, Color(0.03, 0.035, 0.04, 0.0)); var gt := GradientTexture2D.new(); gt.gradient = g; shade.texture = gt; shade.set_anchors_preset(Control.PRESET_LEFT_WIDE); shade.offset_right = 900; shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; shade.mouse_filter = Control.MOUSE_FILTER_IGNORE; r.add_child(shade)
@@ -24,6 +23,11 @@ func _ready() -> void:
 	var sc := ScrollContainer.new(); sc.size_flags_vertical = Control.SIZE_EXPAND_FILL; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; side.add_child(sc); page = VBoxContainer.new(); page.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sc.add_child(page)
 	var ver := UiKit.label("Prototype %s\nMap data © OpenStreetMap contributors,\nOverture Maps Foundation" % ProjectSettings.get_setting("application/config/version"), 16, UiKit.DIM); side.add_child(ver)
 	home()
+
+func _show_car() -> void:
+	if car: car.free()
+	car = VehicleController.new(); car.freeze = true; car.configure(Session.store.spec(), VehicleSpec.load_preset("street")); add_child(car); car.set_physics_process(false)
+	visual = VehicleVisual.new(); car.add_child(visual); visual.setup(car, Session.store.car().look, true); visual.set_lights(false)
 
 func _room() -> void:
 	var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color("#0b0c0f"); e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color("#b9b4aa"); e.ambient_light_energy = 0.42; e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; e.sky = _studio(); e.adjustment_enabled = true; e.adjustment_saturation = 1.15; e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.tonemap_exposure = 1.3; e.glow_enabled = true; e.glow_intensity = 0.3; e.glow_hdr_threshold = 2.5; e.ssao_enabled = true
@@ -78,14 +82,16 @@ func races() -> void:
 		_btn(r.name, func() -> void: Session.start(r.area, r.id, r.get("sky", "")), "%s  %s%s" % [r.blurb, "%d rivals." % r.opponents.size() if r.opponents.size() else "", "  Best %s" % UiKit.clock(best) if best < INF else ""])
 
 func garage() -> void:
-	var s: Dictionary = Session.store.data; _clear("Garage"); var k := Garage.peak(Garage.build(VehicleSpec.load_spec("halloran_vesper"), s))
-	page.add_child(UiKit.label("Halloran Vesper 2.6     $%d" % s.cash, 24, UiKit.ACCENT)); page.add_child(UiKit.label("%d hp   %d Nm   %d kg   %.1f kg per hp" % [k.hp, k.nm, k.kg, k.kg_per_hp], 20, UiKit.DIM))
-	_pick("Paint", VehicleVisual.PAINTS.keys(), VehicleVisual.PAINTS.values().map(func(p): return p.name), "paint"); _pick("Wheels", VehicleVisual.WHEELS.keys(), VehicleVisual.WHEELS.values(), "wheel"); _pick("Rim finish", ["#8d9094", "#17181a", "#7a5a2e", "#d5d3cc"], ["Silver", "Black", "Bronze", "White"], "rim")
+	var d: Dictionary = Session.store.data; var s: Dictionary = Session.store.car(); _clear("Garage"); var spec: Dictionary = Session.store.spec(); var k := Garage.peak(spec); var set_ := VehicleVisual.styles(spec)
+	var names: Array = VehicleSpec.CARS.map(func(id: String) -> String: return VehicleSpec.load_spec(id).name)
+	_option("Car", names, VehicleSpec.CARS.find(d.car), func(i: int) -> void: d.car = VehicleSpec.CARS[i]; Session.store.save(); _show_car(); garage())
+	page.add_child(UiKit.label("%s     $%d" % [spec.name, d.cash], 24, UiKit.ACCENT)); page.add_child(UiKit.label("%d hp   %d Nm   %d kg   %.1f kg per hp" % [k.hp, k.nm, k.kg, k.kg_per_hp], 20, UiKit.DIM))
+	_pick("Paint", VehicleVisual.PAINTS.keys(), VehicleVisual.PAINTS.values().map(func(p): return p.name), "paint"); _pick("Wheels", set_.keys(), set_.values(), "wheel"); _pick("Rim finish", ["#8d9094", "#17181a", "#7a5a2e", "#d5d3cc"], ["Silver", "Black", "Bronze", "White"], "rim")
 	page.add_child(UiKit.label("Parts", 26, UiKit.TEXT, "SemiBold"))
 	for id in Garage.PARTS:
 		var P: Dictionary = Garage.PARTS[id]; var lv := int(s.upgrades.get(id, 0)); var full: bool = lv >= P.levels.size(); var have: String = P.levels[lv - 1][0] if lv else "Stock"
-		var b := _btn("%s: %s" % [P.name, have] + ("" if full else "     %s  $%d" % [P.levels[lv][0], P.levels[lv][1]]), func() -> void: if Garage.buy(s, id): Session.store.save(); garage())
-		b.disabled = full or int(s.cash) < Garage.price(id, lv + 1)
+		var b := _btn("%s: %s" % [P.name, have] + ("" if full else "     %s  $%d" % [P.levels[lv][0], P.levels[lv][1]]), func() -> void: if Garage.buy(d, s, id): Session.store.save(); garage())
+		b.disabled = full or int(d.cash) < Garage.price(id, lv + 1)
 	page.add_child(UiKit.label("Set-up", 26, UiKit.TEXT, "SemiBold"))
 	for id in Garage.TUNE:
 		var T: Dictionary = Garage.TUNE[id]; var h := HBoxContainer.new(); var l := UiKit.label(T.name, 20, UiKit.DIM); l.custom_minimum_size.x = 220; h.add_child(l); var sl := HSlider.new(); sl.min_value = -1; sl.max_value = 1; sl.step = 0.1; sl.value = s.setup.get(id, 0.0); sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(sl)
@@ -93,7 +99,10 @@ func garage() -> void:
 		sl.value_changed.connect(func(x: float) -> void: s.setup[id] = x; v.text = "%+.0f %s" % [x * T.scale, T.unit]; Session.store.save())
 
 func _pick(name_: String, ids: Array, names: Array, key: String) -> void:
-	var s: Dictionary = Session.store.data; var h := HBoxContainer.new(); var l := UiKit.label(name_, 20, UiKit.DIM); l.custom_minimum_size.x = 120; h.add_child(l); var o := OptionButton.new(); o.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var s: Dictionary = Session.store.car()
+	_option(name_, names, maxi(0, ids.find(s.look.get(key))), func(i: int) -> void: s.look[key] = ids[i]; visual.apply_look(s.look); Session.store.save())
+
+func _option(name_: String, names: Array, at: int, fn: Callable) -> void:
+	var h := HBoxContainer.new(); var l := UiKit.label(name_, 20, UiKit.DIM); l.custom_minimum_size.x = 120; h.add_child(l); var o := OptionButton.new(); o.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for n in names: o.add_item(n)
-	o.selected = maxi(0, ids.find(s.look.get(key))); h.add_child(o); page.add_child(h)
-	o.item_selected.connect(func(i: int) -> void: s.look[key] = ids[i]; visual.apply_look(s.look); Session.store.save())
+	o.selected = at; h.add_child(o); page.add_child(h); o.item_selected.connect(fn, CONNECT_DEFERRED)

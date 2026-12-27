@@ -7,10 +7,12 @@ import math
 import numpy as np
 from collections import defaultdict
 from shapely.geometry import LineString, Point
+from shapely.geometry.polygon import orient
 from . import buildings as B
 
 def dress(p, I, base, wall, geo, free, rng):
     """free(x, z, r): True when a disc of radius r is clear of paving, water and other buildings."""
+    p = orient(p.simplify(.12), 1.0)   # the same outline as buildings.build: the outward side of a wall depends on it
     R = defaultdict(list); st = I["style"]; house = st in B.HOUSES; c = np.asarray(p.exterior.coords); eave = geo["eave"]; top = base+eave; floors = geo["floors"]; seed = I["seed"]
     def put(kind, q, y, n, s=1., v=0): R[kind].append((float(q[0]), float(y), float(q[1]), math.atan2(n[0], n[1]), float(s), int(v)))
     side = []; front = []
@@ -21,7 +23,10 @@ def dress(p, I, base, wall, geo, free, rng):
         if kind == B.FRONT and st != B.GARAGE:
             pitch = 1.6 if st == B.OFFICE else 7.0 if st == B.WAREHOUSE else 2.7 if house else 2.5; cols = max(1, math.floor((L-.7)/pitch)); cw = (L-.5)/cols; u = .25+(math.floor(cols*.5)+.5)*cw
             if L > 1.7: put("stoop", U(u)+n*.02, base-.02, n, v=seed % 2)
-            if house and L > 4 and eave > 2.55 and seed % 5 < 3: put("porch", U(u)+n*.02, base, n, v=seed % 4)
+            if house and L > 4 and eave > 2.55 and seed % 5 < 3: 
+                deep = eave > 3.6 and seed % 2 and free(*(U(u)+n*1.25), 1.15)
+                put("porch_deep" if deep else "porch", U(u)+n*(.06 if deep else .02), base, n, v=seed % 4)
+            if st in (B.APARTMENT, B.MIXED_BRICK, B.INSTITUTION) and L > 3.5 and eave/floors > 3.1 and seed % 3: put("canopy", U(u)+n*.03, base+2.42, n, v=seed % 8)
             if house:
                 for i in range(cols):
                     for k in (-.55, .55):
@@ -32,7 +37,12 @@ def dress(p, I, base, wall, geo, free, rng):
             m = max(1, math.floor(L/6.5+.5)); bay = L/m; fh = eave/floors; fascia = min(fh-.12, 3.5)
             for i in range(m):
                 if rng.random() < .42: put("awning", U((i+.5)*bay)+n*.03, base+fascia-.93, n, bay-.5, rng.integers(0, 8))
-        elif house and L > 4 and kind != B.BLANK: side.append((a, b, n, L))
+        if not house and st != B.GARAGE and not geo["pitched"] and kind in (B.SHOP, B.FRONT) and L > 2:   # the top of a street front, whose parapet is half a metre above the roof: a moulded cornice on some brick blocks, else a metal roof edge
+            if st == B.MIXED_BRICK and seed % 2:
+                m = max(1, round(L))
+                for i in range(m): put("cornice", U((i+.5)*L/m), top+.25, n, L/m)
+            else: put("coping", U(L/2), top+.30, n, L)
+        if house and kind not in (B.FRONT, B.SHOP) and L > 4 and kind != B.BLANK: side.append((a, b, n, L))
         if (house or st in (B.MIXED_BRICK, B.STRIP, B.APARTMENT)) and L > 3.5 and kind != B.BLANK:
             for u in ([.16, L-.16] if kind == B.FRONT and house else [.2] if rng.random() < .5 else []): put("pipe", U(u)+n*.05, base, n, eave+(.0 if house else .1))
         if kind in (B.WINDOWS, B.BLANK) and st in (B.MIXED_BRICK, B.STRIP) and L > 5 and rng.random() < .35: put("meter", U(1.0+rng.random()*(L-2))+n*.01, base+1.45, n)

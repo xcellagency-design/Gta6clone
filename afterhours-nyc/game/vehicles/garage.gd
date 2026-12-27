@@ -13,8 +13,8 @@ const PARTS := {
 }
 const TUNE := {"ride": {"name": "Ride height", "unit": "mm", "scale": 30.0}, "stiff": {"name": "Suspension stiffness", "unit": "%", "scale": 30.0}, "final": {"name": "Final drive", "unit": "%", "scale": 12.0}, "bias": {"name": "Brake balance, front", "unit": "%", "scale": 6.0}}
 
-static func build(base: Dictionary, save: Dictionary) -> Dictionary:
-	var s: Dictionary = base.duplicate(true); var up: Dictionary = save.get("upgrades", {}); var t: Dictionary = save.get("setup", {})
+static func build(base: Dictionary, car: Dictionary) -> Dictionary:
+	var s: Dictionary = base.duplicate(true); var up: Dictionary = car.get("upgrades", {}); var t: Dictionary = car.get("setup", {})
 	var e := int(up.get("engine", 0))
 	if e > 0:
 		var gain: float = [1.0, 1.07, 1.16, 1.18][e]
@@ -45,7 +45,7 @@ static func peak(s: Dictionary) -> Dictionary:
 
 static func price(part: String, level: int) -> int: return PARTS[part].levels[level - 1][1]
 
-static func buy(save: Dictionary, part: String) -> bool:
-	var next := int(save.upgrades.get(part, 0)) + 1
+static func buy(save: Dictionary, car: Dictionary, part: String) -> bool:
+	var next := int(car.upgrades.get(part, 0)) + 1
 	if next > PARTS[part].levels.size() or int(save.cash) < price(part, next): return false
-	save.cash = int(save.cash) - price(part, next); save.upgrades[part] = next; return true
+	save.cash = int(save.cash) - price(part, next); car.upgrades[part] = next; return true

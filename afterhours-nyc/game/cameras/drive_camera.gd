@@ -5,8 +5,7 @@ extends Camera3D
 
 const MODES := ["chase", "chase_far", "hood", "bumper", "cockpit", "orbit"]
 const LABEL := {"chase": "Chase", "chase_far": "Chase, far", "hood": "Hood", "bumper": "Bumper", "cockpit": "Cockpit", "orbit": "Orbit"}
-const CHASE := {"chase": {"dist": 4.9, "height": 1.62, "look": 0.98}, "chase_far": {"dist": 6.6, "height": 2.15, "look": 1.0}}
-const MOUNT := {"hood": Vector3(0, 1.12, 0.55), "bumper": Vector3(0, 0.62, 2.25), "cockpit": Vector3(0.36, 1.02, -0.22)}
+const FAR := Vector3(1.7, 0.53, 0.02)  # added to the chase distances for the far view
 var car: VehicleController
 var mode := "chase"
 var hfov := 75.0
@@ -36,7 +35,7 @@ func attach(c: VehicleController) -> void: car = c; snap()
 
 func snap() -> void:
 	if car == null: return
-	var t := car.global_transform; var f := t.basis.z; _yaw = atan2(f.x, f.z); _pos = t.origin; _vel = Vector3.ZERO; _height = t.origin.y; _dist = CHASE.chase.dist; _update(0.0)
+	var t := car.global_transform; var f := t.basis.z; _yaw = atan2(f.x, f.z); _pos = t.origin; _vel = Vector3.ZERO; _height = t.origin.y; _dist = 1.0; _update(0.0)
 
 func next_mode() -> void: set_mode(MODES[(MODES.find(mode) + 1) % (MODES.size() - 1)])
 func set_mode(m: String) -> void:
@@ -60,7 +59,7 @@ func _update(dt: float) -> void:
 	var look_back := Input.is_action_pressed("look_back")
 	_shake = move_toward(_shake, 0.0, dt * 2.2)
 	if mode == "orbit": _orbit(t)
-	elif CHASE.has(mode): _chase(t, v, sp, s01, dt, look_back)
+	elif mode in ["chase", "chase_far"]: _chase(t, v, sp, s01, dt, look_back)
 	else: _mounted(t, look_back); want = base + (want - base) * 0.6
 	hfov = lerpf(hfov, want, 1.0 - exp(-dt * 3.5)) if dt > 0.0 else want
 	fov = clampf(vertical_fov(hfov, get_viewport().get_visible_rect().size.aspect() if is_inside_tree() else 16.0 / 9.0), 20.0, 110.0)
@@ -69,7 +68,7 @@ func _update(dt: float) -> void:
 		if a > 0.0001: rotate_object_local(Vector3.RIGHT, sin(_t * 47.0) * a * 0.5); rotate_object_local(Vector3.UP, sin(_t * 39.0 + 1.3) * a * 0.4)
 
 func _chase(t: Transform3D, v: Vector3, sp: float, s01: float, dt: float, look_back: bool) -> void:
-	var c: Dictionary = CHASE[mode]; var f := t.basis.z; var body_yaw := atan2(f.x, f.z)
+	var c := VehicleSpec.point(car.spec, "chase") + (FAR if mode == "chase_far" else Vector3.ZERO); var f := t.basis.z; var body_yaw := atan2(f.x, f.z)
 	# aim between where the car points and where it is going, so a slide stays in frame
 	var travel := body_yaw
 	if car.speed > 5.0: travel = body_yaw + clampf(angle_difference(body_yaw, atan2(v.x, v.z)), -0.9, 0.9) * 0.55
@@ -85,12 +84,12 @@ func _chase(t: Transform3D, v: Vector3, sp: float, s01: float, dt: float, look_b
 	_height = lerpf(_height, _pos.y, 1.0 - exp(-dt * 9.0)) if dt > 0.0 else t.origin.y  # filter kerbs and bumps
 	var anchor := Vector3(_pos.x, _height, _pos.z); var yaw := _yaw + (PI if look_back else 0.0)
 	var back := Vector3(-sin(yaw), 0, -cos(yaw)); var pitch_up := clampf(-f.y, -0.2, 0.2)
-	var dist: float = c.dist + 0.55 * s01; var pivot := anchor + Vector3(0, c.look + 0.25, 0)
-	var goal := anchor + back * dist + Vector3(0, float(c.height) + pitch_up * dist, 0)
+	var dist := c.x + 0.55 * s01; var pivot := anchor + Vector3(0, c.z + 0.25, 0)
+	var goal := anchor + back * dist + Vector3(0, c.y + pitch_up * dist, 0)
 	_dist = _clear(pivot, goal, dt)
 	global_position = pivot + (goal - pivot) * _dist
 	var ahead := Vector3(sin(yaw), 0, cos(yaw)) * lerpf(2.5, 7.0, s01)
-	look_at(anchor + ahead + Vector3(0, c.look - pitch_up * 1.5, 0), Vector3.UP)
+	look_at(anchor + ahead + Vector3(0, c.z - pitch_up * 1.5, 0), Vector3.UP)
 	_roll = lerpf(_roll, clampf(car.accel_local.x * 0.0016, -0.02, 0.02), 1.0 - exp(-dt * 5.0)); rotate_object_local(Vector3.BACK, _roll)
 
 ## Fraction of the boom that is unobstructed. Shortens at once, extends slowly.
@@ -100,7 +99,7 @@ func _clear(from: Vector3, to: Vector3, dt: float) -> float:
 	return frac if frac < _dist or dt == 0.0 else minf(frac, _dist + dt * 0.9)
 
 func _mounted(t: Transform3D, look_back: bool) -> void:
-	var m: Vector3 = MOUNT[mode]; global_position = t * m; var b := t.basis.orthonormalized()
+	var m := VehicleSpec.point(car.spec, mode + "_cam"); global_position = t * m; var b := t.basis.orthonormalized()
 	global_basis = Basis(-b.x, b.y, -b.z) if not look_back else b
 
 func _orbit(t: Transform3D) -> void:

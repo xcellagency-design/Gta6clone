@@ -27,7 +27,7 @@ python -m tools.gis.measure_ground data/geo/valley_stream/area.json .cache/naip2
 python -m tools.world_builder.build_area data/geo/valley_stream/area.json  # about 80 s
 python -m tools.gis.check_world data/geo/valley_stream/area.json .cache/lidar.npz data/world/valley_stream  # roof error
 python tools/make_textures.py && python tools/fetch_scans.py && python tools/make_pbr.py --scans .cache/scans && python tools/make_car_maps.py && python tools/make_audio.py
-pip install bpy && python tools/blender/build_vehicles.py && python tools/blender/build_props.py && python tools/blender/build_people.py
+pip install bpy && python tools/blender/build_vehicles.py && python tools/blender/build_v10.py && python tools/blender/build_props.py && python tools/blender/build_people.py
 ```
 
 The builder stops if the road network splits, grades exceed limits or the ground has gaps. Use

@@ -3,7 +3,23 @@ extends TestSuite
 ## meshes, dressing rows, ground cover and the effect nodes. How it looks is judged from screenshots.
 
 func run() -> void:
-	_textures(); _shaders(); _props(); _help(); _crowd(); await _cover(); await _fx()
+	_textures(); _shaders(); _props(); _help(); _crowd(); await _garage(); await _cover(); await _fx()
+
+## Every car can be picked in the garage and has its model, wheels, sound, dial and camera points.
+func _garage() -> void:
+	var old := Session.store; Session.store = SaveStore.new(); Session.store.path = "user://test_garage.json"; Session.store.data = SaveStore.fresh()
+	var m: Node = load("res://game/ui/main_menu.tscn").instantiate(); add_child(m); m.garage(); await ticks(2)
+	check(m.car.spec.id == "halloran_vesper", "the garage opens with the Vesper")
+	for i in [1, 0]:
+		var id: String = VehicleSpec.CARS[i]; var pick: OptionButton = m.page.find_children("*", "OptionButton", true, false)[0]; pick.select(i); pick.item_selected.emit(i); await ticks(3)
+		var s: Dictionary = m.car.spec; var lost := []
+		for w in VehicleVisual.styles(s): if not ResourceLoader.exists("res://assets/vehicles/wheel_%s.glb" % w): lost.append(w)
+		var snd: String = s.engine.get("sound", "")
+		for r in VehicleAudio.SETS[snd]: for on in ["on", "off"]: var f := "res://assets/audio/engine_%s%s_%d.wav" % [snd + "_" if snd else "", on, r]; if not ResourceLoader.exists(f): lost.append(f)
+		if Materials.tex(s.get("gauge", {}).get("map", "pbr/gauge")) == null: lost.append("gauge")
+		check(s.id == id and Session.store.data.car == id and m.visual.is_inside_tree() and lost.is_empty(), "%s can be picked and is complete %s" % [s.name, lost])
+	m.queue_free(); await ticks(2); Session.store = old
+	for q in ["user://test_garage.json", "user://test_garage.json.bak"]: if FileAccess.file_exists(q): DirAccess.remove_absolute(q)
 
 ## Every key the game listens to is in the controls list.
 func _help() -> void:
@@ -85,7 +101,18 @@ func _cover() -> void:
 		for k in ["stoop", "cond", "bin", "fence", "shrub", "manhole", "drain"]:
 			var r: PackedFloat32Array = c.data.props.get(k, PackedFloat32Array())
 			for i in range(0, r.size(), 6): n += 1; hang += int(absf(r[i + 1] - w.ground_height(c.key.x * w.cell_size + r[i], c.key.y * w.cell_size + r[i + 2])) > 0.45)
-	for k in ["stoop", "porch", "chimney", "gutter", "pipe", "fence", "awning", "hvac", "manhole", "shrub"]: check(kinds.get(k, 0) > 0, "%s near the centre: %d" % [k, kinds.get(k, 0)])
+	for k in ["stoop", "porch", "chimney", "gutter", "pipe", "fence", "awning", "hvac", "manhole", "shrub", "cornice", "coping", "porch_deep"]: check(kinds.get(k, 0) > 0, "%s near the centre: %d" % [k, kinds.get(k, 0)])
+	# parts fixed to a wall must be on its outer side: a ray from outside, back through the part, meets the wall
+	var space := w.get_world_3d().direct_space_state; var on := 0; var off := 0
+	for c: WorldStreamer.Cell in w.cells.values():
+		if c.state != WorldStreamer.READY or not c.has_collision: continue
+		for k in ["awning", "coping", "cornice", "pipe", "porch", "porch_deep", "canopy", "meter"]:
+			var r: PackedFloat32Array = c.data.props.get(k, PackedFloat32Array())
+			for i in range(0, r.size(), 6):
+				var o := Vector3(c.key.x * w.cell_size + r[i], r[i + 1] + (1.0 if k in ["pipe", "porch", "porch_deep"] else 0.05), c.key.y * w.cell_size + r[i + 2]); var out_ := Vector3(sin(r[i + 3]), 0, cos(r[i + 3]))
+				if space.intersect_ray(PhysicsRayQueryParameters3D.create(o + out_ * 0.25, o - out_ * 0.2)).is_empty(): off += 1
+				else: on += 1
+	check(on > 300 and off <= on / 50, "wall parts are on the outside of their wall (%d are, %d are not)" % [on, off])
 	check(n > 100 and hang <= n / 100, "ground props stand on the ground (%d of %d off by more than 0.45 m)" % [hang, n])
 	if not check(cell != null, "cells keep their grass triangles"): return
 	var t0 := Time.get_ticks_usec(); var a := GroundCover.scatter(cell.key, cell.cover, 0); var ms := (Time.get_ticks_usec() - t0) / 1000.0; var b := GroundCover.scatter(cell.key, cell.cover, 0); var count := 0; var same := a.size() == b.size(); var up := true

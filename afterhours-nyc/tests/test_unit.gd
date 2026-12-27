@@ -2,7 +2,7 @@ extends TestSuite
 ## Pure logic: formats, graph, camera maths, save file, garage, race line, settings.
 
 func run() -> void:
-	for id in ["halloran_vesper"]: check(VehicleSpec.validate(VehicleSpec.load_spec(id)).is_empty(), "spec valid: " + id)
+	for id in VehicleSpec.CARS: check(VehicleSpec.validate(VehicleSpec.load_spec(id)).is_empty(), "spec valid: " + id)
 	var bad := VehicleSpec.load_spec("halloran_vesper").duplicate(true); bad.drivetrain.gears = [2.0, 3.0]; check(VehicleSpec.validate(bad).size() > 0, "ascending gears are rejected")
 	_camera(); _sticks(); _save(); _garage(); _cells(); _graph(); _races(); _settings()
 
@@ -26,22 +26,27 @@ func _sticks() -> void:
 func _save() -> void:
 	var p := "user://test_save.json"
 	for q in [p, p + ".bak", p + ".tmp"]: if FileAccess.file_exists(q): DirAccess.remove_absolute(q)
-	var s := SaveStore.new(); s.path = p; s.data.cash = 1234; s.data.look.paint = "ink"; check(s.save(), "save writes")
-	var t := SaveStore.new(); t.path = p; check(t.load_file() and t.data.cash == 1234 and t.data.look.paint == "ink", "save round trip")
+	var s := SaveStore.new(); s.path = p; s.data.cash = 1234; s.car().look.paint = "ink"; check(s.save(), "save writes")
+	var t := SaveStore.new(); t.path = p; check(t.load_file() and t.data.cash == 1234 and t.car().look.paint == "ink", "save round trip")
 	check(t.record("r", 61.5, 1, 100) and t.data.cash == 1334 and t.data.wins.r == 1, "first result is a best"); check(not t.record("r", 70.0, 2, 0) and t.data.best.r == 61.5, "slower time does not replace best")
 	var f := FileAccess.open(p, FileAccess.WRITE); f.store_string("{ broken"); f.close()
 	var u := SaveStore.new(); u.path = p; check(u.load_file() and int(u.data.cash) == 1334, "damaged save falls back to the previous file")
-	f = FileAccess.open(p, FileAccess.WRITE); f.store_string('{"version": 1, "cash": "lots", "look": 5}'); f.close(); var w := SaveStore.new(); w.path = p; check(w.load_file() and w.data.cash == 4000 and w.data.look is Dictionary, "wrong types are ignored")
+	f = FileAccess.open(p, FileAccess.WRITE); f.store_string('{"version": 1, "cash": "lots", "look": 5}'); f.close(); var w := SaveStore.new(); w.path = p; check(w.load_file() and w.data.cash == 4000 and w.car().look is Dictionary, "wrong types are ignored")
+	# a save from 0.4.x or older had one car; its paint, set-up and parts must stay with the Vesper
+	f = FileAccess.open(p, FileAccess.WRITE); f.store_string('{"version": 1, "cash": 900, "look": {"paint": "moss", "wheel": "mesh8", "rim": "#17181a"}, "setup": {"ride": -0.5}, "upgrades": {"engine": 2}, "best": {"r": 50.0}}'); f.close()
+	var o := SaveStore.new(); o.path = p; check(o.load_file() and o.data.car == "halloran_vesper" and o.car().look.paint == "moss" and int(o.car().upgrades.engine) == 2 and o.car().setup.ride == -0.5 and o.data.best.r == 50.0, "an old save keeps its car, parts and times")
+	o.data.car = "v10_prototype"; check(o.car().upgrades.is_empty() and o.spec().id == "v10_prototype", "each car has its own parts"); o.car().look.paint = "ink"; o.save()
+	var o2 := SaveStore.new(); o2.path = p; check(o2.load_file() and o2.data.car == "v10_prototype" and o2.car().look.paint == "ink" and o2.car("halloran_vesper").look.paint == "moss", "chosen car and both garages survive a save")
 	for q in [p, p + ".bak", p + ".tmp"]: if FileAccess.file_exists(q): DirAccess.remove_absolute(q)
 
 func _garage() -> void:
-	var base := VehicleSpec.load_spec("halloran_vesper"); var s := SaveStore.fresh(); var hp0: int = Garage.peak(Garage.build(base, s)).hp
+	var base := VehicleSpec.load_spec("halloran_vesper"); var s := {"cash": 4000, "upgrades": {}, "setup": {}}; var hp0: int = Garage.peak(Garage.build(base, s)).hp
 	check(JSON.stringify(Garage.build(base, s)) == JSON.stringify(base), "stock set-up equals the base spec"); between(hp0, 210, 240, "stock power, hp")
-	check(not Garage.buy({"cash": 10, "upgrades": {}}, "engine"), "cannot buy without cash")
+	check(not Garage.buy({"cash": 10}, {"upgrades": {}}, "engine"), "cannot buy without cash")
 	s.cash = 100000
 	for part in Garage.PARTS:
-		for i in Garage.PARTS[part].levels.size(): check(Garage.buy(s, part), "buy %s level %d" % [part, i + 1])
-		if Garage.buy(s, part): check(false, "bought past the last level of " + part)
+		for i in Garage.PARTS[part].levels.size(): check(Garage.buy(s, s, part), "buy %s level %d" % [part, i + 1])
+		if Garage.buy(s, s, part): check(false, "bought past the last level of " + part)
 	var b := Garage.build(base, s); check(VehicleSpec.validate(b).is_empty(), "fully upgraded spec is valid"); between(Garage.peak(b).hp, 300, 420, "upgraded power, hp"); check(b.mass_kg < base.mass_kg and b.tires.front.mu > base.tires.front.mu, "weight and tire parts take effect")
 	check(base.mass_kg == VehicleSpec.load_spec("halloran_vesper").mass_kg, "building does not modify the base spec")
 

@@ -37,10 +37,10 @@ func _ready() -> void:
 	var bar := Barriers.new(); add_child(bar); bar.setup(streamer, visuals)
 	if def: race = Race.new(); add_child(race); if not race.setup(def, streamer.graph, streamer.ground_height, visuals): race.queue_free(); race = null
 	var at := race.grid_slot(def.opponents.size()) if race else free_spawn()
-	player = spawn(at, Garage.build(VehicleSpec.load_spec("halloran_vesper"), Session.store.data), Settings.get_value("preset"))
+	player = spawn(at, Session.store.spec(), Settings.get_value("preset"))
 	add_child(input); input.car = player
 	if visuals:
-		look = dress(player, Session.store.data.look, true)
+		look = dress(player, Session.store.car().look, true)
 		add_child(camera); camera.attach(player); camera.current = true
 		hud = Hud.new(); add_child(hud); hud.setup(player, streamer); hud.minimap.race = race
 		pause = PauseMenu.new(); add_child(pause); pause.drive = self
@@ -49,8 +49,8 @@ func _ready() -> void:
 	if race:
 		race.add_entrant(player, "You")
 		for i in def.opponents.size():
-			var o: Array = def.opponents[i]; var c := spawn(race.grid_slot(i), VehicleSpec.load_spec("halloran_vesper"), "street"); rivals.append(c); race.add_entrant(c, o[0], o[1])
-			if visuals: dress(c, {"paint": o[2], "wheel": ["mesh8", "solid6", "split5"][i % 3]}, false)
+			var o: Array = def.opponents[i]; var c := spawn(race.grid_slot(i), VehicleSpec.load_spec(player.spec.id), "street"); rivals.append(c); race.add_entrant(c, o[0], o[1])
+			if visuals: dress(c, {"paint": o[2], "wheel": VehicleVisual.styles(c.spec).keys()[(i + 1) % 3]}, false)
 		race.finished.connect(_on_finished)
 		if hud: hud.minimap.rivals = rivals
 	set_weather(Session.weather)

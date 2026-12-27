@@ -4,8 +4,9 @@ extends Node3D
 ## in its wake, and the ribbons drawn by its tail lamps and wet tyres.
 
 const MARKS := 900
-const LAMPS := [Vector3(0.62, 0.72, -2.16), Vector3(-0.62, 0.72, -2.16)]
-const PIPES := [Vector3(0.47, 0.30, -2.20), Vector3(-0.47, 0.30, -2.20)]
+var _lamp := Vector3.ZERO
+var _pipe := Vector3.ZERO
+var _tread := 0.21
 var car: VehicleController
 var night := 0.0
 var _mm := MultiMesh.new()
@@ -25,7 +26,7 @@ var _streak_mat := Materials._shader("ribbon", {"color": Color(1.0, 0.035, 0.015
 var _track_mat := Materials._shader("ribbon", {"noise_tex": Materials.tex("noise")})
 
 func setup(c: VehicleController, is_player := true) -> void:
-	car = c; add_to_group(&"vehicle_fx"); top_level = true; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	car = c; _lamp = VehicleSpec.point(c.spec, "tail_lamps"); _pipe = VehicleSpec.point(c.spec, "exhausts"); _tread = float(c.spec.wheels.get("width", 0.235)) * 0.9; add_to_group(&"vehicle_fx"); top_level = true; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var q := PlaneMesh.new(); q.size = Vector2(1, 1); q.material = Materials._shader("skid", {"noise_tex": Materials.tex("noise")}); q.material.render_priority = 2
 	_mm.transform_format = MultiMesh.TRANSFORM_3D; _mm.use_colors = true; _mm.mesh = q; _mm.instance_count = MARKS
 	for i in MARKS: _mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
@@ -34,7 +35,7 @@ func setup(c: VehicleController, is_player := true) -> void:
 	for i in 2:
 		_smoke.append(FxKit.puff(110 if full else 40, 2.1, Color(0.80, 0.80, 0.82, 0.55), Vector2(0.6, 3.8), Vector2(0.5, 1.9), 0.45)); _spray.append(FxKit.puff(56 if full else 26, 0.75, Color(0.62, 0.66, 0.70, 0.20), Vector2(0.35, 2.3), Vector2(0.8, 2.6), 0.2, 34.0, 0.4))
 		add_child(_smoke[i]); add_child(_spray[i])
-		var r := FxKit.ribbon(1, 0.21, 2.6, _track_mat, true); add_child(r); _tracks.append(r)
+		var r := FxKit.ribbon(1, _tread, 2.6, _track_mat, true); add_child(r); _tracks.append(r)
 	if is_player:
 		for i in 2:
 			var s := FxKit.ribbon(0, 0.10, 0.11, _streak_mat, false); add_child(s); _streaks.append(s)
@@ -81,14 +82,14 @@ func _physics_process(_dt: float) -> void:
 	if _streaks.is_empty(): return
 	var glow := clampf((v - 14.0) / 22.0, 0.0, 1.0) * night; _streak_mat.set_shader_parameter("strength", glow * (0.9 if car.brake > 0.05 else 0.35))
 	for i in 2:
-		_streaks[i].global_transform = gt * Transform3D(Basis.IDENTITY, LAMPS[i]); _streaks[i].emitting = glow > 0.02
-		_exhaust[i].global_position = gt * PIPES[i]; _exhaust[i].emitting = v < 12.0; (_exhaust[i].process_material as ParticleProcessMaterial).direction = (-gt.basis.z + Vector3.UP * 0.15).normalized(); _exhaust[i].amount_ratio = 0.35 + 0.65 * car.throttle
+		var m := Vector3(1.0 if i == 0 else -1.0, 1.0, 1.0); _streaks[i].global_transform = gt * Transform3D(Basis.IDENTITY, _lamp * m); _streaks[i].emitting = glow > 0.02
+		_exhaust[i].global_position = gt * (_pipe * m); _exhaust[i].emitting = v < 12.0; (_exhaust[i].process_material as ParticleProcessMaterial).direction = (-gt.basis.z + Vector3.UP * 0.15).normalized(); _exhaust[i].amount_ratio = 0.35 + 0.65 * car.throttle
 	var tail := gt * Vector3(0, 0.12, -2.2); _drops.emitting = on_ground and wet > 0.35 and v > 9.0; _drops.global_transform = Transform3D(gt.basis, tail); _drops.amount_ratio = clampf(v / 40.0, 0.1, 1.0)
 	_dust.emitting = grass and v > 6.0 and wet < 0.6; _dust.global_position = tail; _leaves.emitting = on_ground and v > 11.0 and (wet < 0.5 or grass); _leaves.global_transform = Transform3D(gt.basis, tail); _leaves.amount_ratio = 1.0 if grass else 0.35
 
 func _mark(a: Vector3, b: Vector3, n: Vector3, alpha: float) -> void:
 	var d := b - a; var len := d.length(); var f := d / len; var r := n.cross(f).normalized()
-	_mm.set_instance_transform(_next, Transform3D(Basis(r * 0.21, n, f * (len + 0.04)), (a + b) * 0.5)); _mm.set_instance_color(_next, Color(1, 1, 1, alpha)); _next = (_next + 1) % MARKS
+	_mm.set_instance_transform(_next, Transform3D(Basis(r * _tread, n, f * (len + 0.04)), (a + b) * 0.5)); _mm.set_instance_color(_next, Color(1, 1, 1, alpha)); _next = (_next + 1) % MARKS
 
 ## Called after a reset or respawn, so ribbons do not stretch across the map.
 func clear_trails() -> void:

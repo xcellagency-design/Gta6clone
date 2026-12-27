@@ -4,13 +4,22 @@ extends RefCounted
 ## renames, and keeps the previous file, so a crash while saving cannot destroy progress.
 
 const PATH := "user://save.json"
-const VERSION := 1
+const VERSION := 2
 var persist := true
 var path := PATH
 var data := fresh()
 
 static func fresh() -> Dictionary:
-	return {"version": VERSION, "cash": 4000, "look": {"paint": "bordeaux", "wheel": "split5", "rim": "#8d9094"}, "setup": {"ride": 0.0, "stiff": 0.0, "final": 0.0, "bias": 0.0}, "upgrades": {}, "best": {}, "wins": {}}
+	return {"version": VERSION, "cash": 4000, "car": VehicleSpec.CARS[0], "garage": {}, "best": {}, "wins": {}}
+
+## Paint, wheels, set-up and parts of one car, by default the chosen one.
+func car(id := "") -> Dictionary:
+	if id == "": id = data.car
+	if not data.garage.has(id): data.garage[id] = {}
+	var c: Dictionary = data.garage[id]; var d := {"look": {"paint": "bordeaux" if id == VehicleSpec.CARS[0] else "verdigris", "wheel": "", "rim": "#8d9094"}, "setup": {"ride": 0.0, "stiff": 0.0, "final": 0.0, "bias": 0.0}, "upgrades": {}}
+	for k in d: if not c.get(k) is Dictionary: c[k] = d[k]
+	return c
+func spec() -> Dictionary: return Garage.build(VehicleSpec.load_spec(data.car), car())
 
 func load_file() -> bool:
 	for p in [path, path + ".bak"]:
@@ -20,7 +29,12 @@ func load_file() -> bool:
 			var f := fresh()
 			for k in f:
 				if d.has(k) and (typeof(d[k]) == typeof(f[k]) or (f[k] is int and d[k] is float)): f[k] = int(d[k]) if f[k] is int else d[k]
-			data = f; return true
+			if int(d.version) < 2:  # one car only: its choices stood at the top level
+				var v := {}
+				for k in ["look", "setup", "upgrades"]: if d.get(k) is Dictionary: v[k] = d[k]
+				f.garage = {VehicleSpec.CARS[0]: v}
+			if not f.car in VehicleSpec.CARS: f.car = VehicleSpec.CARS[0]
+			f.version = VERSION; data = f; return true
 	return false
 
 func save() -> bool:

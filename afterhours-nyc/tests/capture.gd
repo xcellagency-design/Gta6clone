@@ -4,7 +4,7 @@ extends Node
 ## Each shot: area, activity, weather, optional place [x, z, yaw], camera, seconds to drive.
 
 const SHOTS := {
-	"car_front": {"menu": true, "yaw": 0.62, "bare": true}, "car_rear": {"menu": true, "yaw": 3.75, "bare": true, "lit": true}, "car_nose": {"menu": true, "yaw": 0.25, "bare": true, "near": 3.4, "lit": true}, "cockpit_night": {"cam": "cockpit"},
+	"car_front": {"menu": true, "yaw": 0.62, "bare": true}, "car_rear": {"menu": true, "yaw": 3.75, "bare": true, "lit": true}, "car_nose": {"menu": true, "yaw": 0.25, "bare": true, "near": 3.4, "lit": true}, "cockpit_night": {"cam": "cockpit"}, "car_wheel": {"menu": true, "yaw": 1.1, "bare": true, "near": 2.6}, "car_tail": {"menu": true, "yaw": 0.0, "bare": true, "tail": true}, "car_deck": {"menu": true, "yaw": 0.1, "bare": true, "high": true},
 	"slide_day": {"draw": 26, "area": "proving_ground", "sky": "day", "drive": 2.4, "slide": 0.35, "eye": [3.4, 1.5, -7.0], "look": [0, 0.4, 0]}, "slide_night": {"draw": 26, "sky": "clear_night", "drive": 2.4, "slide": 0.35, "eye": [3.6, 1.4, -6.6], "look": [0, 0.4, 0]},
 	"spray": {"draw": 36, "sky": "night_rain", "drive": 5.0, "eye": [2.6, 1.0, -7.5], "look": [0, 0.5, 0]}, "spray_day": {"draw": 36, "sky": "overcast", "wet": 1.0, "drive": 5.0, "eye": [3.0, 1.1, -7.5], "look": [0, 0.5, 0]},
 	"house_day": {"street": "North Grove Street", "near": [0, 0], "sky": "day", "eye": [-4.0, 1.7, 3.0], "look": [-13, 1.9, 13]}, "house_night": {"street": "North Grove Street", "near": [0, 0], "eye": [-4.0, 1.7, 3.0], "look": [-13, 1.9, 13]},
@@ -35,6 +35,7 @@ func _ready() -> void:
 	var a := {}
 	for s in OS.get_cmdline_user_args(): var kv := s.split("=", true, 1); if kv.size() == 2: a[kv[0]] = kv[1]
 	out = a.get("out", out); DirAccess.make_dir_recursive_absolute(out); Settings.persist = false; Session.store.persist = false; Session.store.data = SaveStore.fresh(); Settings.set_value("quality", int(a.get("quality", "1"))); Settings.set_value("vsync", false)
+	if a.has("car"): Session.store.data.car = a.car
 	for n in a.get("shot", "spawn_night").split(","):
 		var t := Time.get_ticks_msec()
 		if not SHOTS.has(n): push_error("unknown shot " + n); continue
@@ -48,6 +49,8 @@ func _shoot(n: String, s: Dictionary) -> void:
 		if s.has("page"): m.call(s.page)
 		m._spin = false; if s.has("bare"): m.layer.visible = false
 		if s.has("yaw"): m._yaw = s.yaw; if s.get("lit", false): m.visual.set_lights(true)
+		if s.has("tail"): m.set_process(false); m.cam.position = Vector3(-1.9, 1.75, -3.6); m.cam.look_at(Vector3(-0.35, 0.85, -1.2))
+		if s.has("high"): m.set_process(false); m.cam.position = Vector3(1.6, 3.6, 4.4); m.cam.look_at(Vector3(0, 0.6, 0.6))
 		if s.has("near"): m.set_process(false); m.cam.position = Vector3(sin(s.yaw) * s.near, 0.85, 0.5 + cos(s.yaw) * s.near); m.cam.look_at(Vector3(0, 0.5, 1.2))
 		get_viewport().disable_3d = false; RenderingServer.render_loop_enabled = true; await _frames(4); await _save(n); m.queue_free(); await _frames(2); return
 	Session.area = s.get("area", "valley_stream"); Session.activity = s.get("race", "free"); Session.weather = s.get("sky", "after_rain")

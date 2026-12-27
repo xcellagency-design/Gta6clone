@@ -86,7 +86,7 @@ func configure(s: Dictionary, p: Dictionary) -> void:
 		var x := b.x * 0.5; var z := b.z * 0.5
 		var pts := PackedVector3Array()
 		for sx in [-1.0, 1.0]:
-			for q in [[0.30, z * 0.98, 0.86], [0.60, z, 0.8], [0.82, z * 0.62, 0.92], [1.22, 0.05, 0.62], [1.24, -0.62, 0.62], [0.88, -z * 0.96, 0.82], [0.32, -z * 0.98, 0.86], [0.24, 0.0, 0.95], [0.62, 0.0, 1.0]]:
+			for q in s.hull if s.has("hull") else [[0.30, z * 0.98, 0.86], [0.60, z, 0.8], [0.82, z * 0.62, 0.92], [1.22, 0.05, 0.62], [1.24, -0.62, 0.62], [0.88, -z * 0.96, 0.82], [0.32, -z * 0.98, 0.86], [0.24, 0.0, 0.95], [0.62, 0.0, 1.0]]:
 				pts.append(Vector3(sx * x * q[2], q[0], q[1]))
 		h.points = pts; c.shape = h; add_child(c)
 	wheels.clear()
@@ -94,7 +94,7 @@ func configure(s: Dictionary, p: Dictionary) -> void:
 		var w := Wheel.new()
 		w.front = i < 2; w.side = 1.0 if i % 2 == 0 else -1.0
 		var rest: float = s.suspension.rest_length
-		w.hard = Vector3(w.side * s.wheels.half_track, s.wheels.radius + rest - _static_sag(w.front), s.wheels.front_z if w.front else s.wheels.rear_z)
+		w.hard = Vector3(w.side * (s.wheels.get("front_half_track", s.wheels.half_track) if w.front else s.wheels.half_track), s.wheels.radius + rest - _static_sag(w.front), s.wheels.front_z if w.front else s.wheels.rear_z)
 		w.length = rest - _static_sag(w.front)
 		wheels.append(w)
 	drive.setup(s)
