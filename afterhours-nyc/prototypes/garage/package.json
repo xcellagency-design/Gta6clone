@@ -1,0 +1,16 @@
+{
+  "name": "afterhours-garage",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser prototype: garage, tuning and test drive for AFTERHOURS NYC",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test tests/*.test.js",
+    "page": "node tests/page.cjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "three": "0.188.0"
+  }
+}

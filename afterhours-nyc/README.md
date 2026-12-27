@@ -15,6 +15,12 @@ real Valley Stream, New York, around North Central Avenue.
 AI opponents in three events, earn money, fit parts, tune and paint the car, change the weather, and
 save progress. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for what is tested and what is missing.
 
+**Browser garage:** [prototypes/garage](prototypes/garage) is one HTML file to build, tune and test drive a car on a phone or laptop.
+
+| | |
+|---|---|
+| ![Browser garage](docs/screenshots/browser_garage.jpg) | ![Browser test drive](docs/screenshots/browser_drive.jpg) |
+
 ## Run it
 
 ```bash

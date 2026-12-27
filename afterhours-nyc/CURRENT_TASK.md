@@ -1,5 +1,8 @@
 # Current task
 
+The browser garage prototype (`prototypes/garage`) is built and waits for the owner to try it. The owner's
+laptop has Intel Iris Xe graphics only, so Unreal at photo quality would need another computer.
+
 0.5.0 is done: the V10 Prototype is playable next to the Vesper, and building parts missing since 0.4.0 are back.
 Claude now does the 3D work too; ChatGPT's last delivery (VS03) is used up.
 

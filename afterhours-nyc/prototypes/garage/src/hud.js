@@ -1,0 +1,31 @@
+// What you see while driving. The rev counter is drawn like a transit line: one stop per 1,000 rpm.
+import { h } from './ui.js';
+const mph = 2.23694;
+export class Hud {
+  constructor(app) {
+    this.app = app; this.steer = 0; this.btn = {}; const on = (k) => ({ onpointerdown: (e) => { e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId); this.btn[k] = true; e.currentTarget.classList.add('on'); }, onpointerup: (e) => { this.btn[k] = false; e.currentTarget.classList.remove('on'); }, onpointercancel: (e) => { this.btn[k] = false; e.currentTarget.classList.remove('on'); }, oncontextmenu: (e) => e.preventDefault() });
+    this.cv = h('canvas', { id: 'tach', role: 'img', 'aria-label': 'Speed, gear and engine speed' }); this.call = h('div', { class: 'call', role: 'status' }, this.cb = h('b'), this.cs = h('span'));
+    this.keys = h('div', { class: 'keys' }, [['W S', 'Gas, brake and reverse'], ['A D', 'Steer'], ['Space', 'Handbrake'], ['Shift', 'Nitrous. Purge when stopped'], ['H, G', 'Bounce, drop to the floor'], ['C', 'Camera'], ['T, Q E', 'Shift yourself'], ['R', 'Back on the road'], ['Esc', 'Garage']].map(([a, b]) => [h('b', {}, a), h('span', {}, b)]));
+    this.knob = h('i'); this.pad = h('div', { class: 'pad steer', role: 'slider', 'aria-label': 'Steering', 'aria-valuenow': 0 }, this.knob); const mv = (e) => { const r = this.pad.getBoundingClientRect(), v = Math.max(-1, Math.min(1, (e.clientX - r.left - r.width / 2) / (r.width * .36))); this.steer = Math.sign(v) * Math.abs(v) ** 1.35; this.knob.style.transform = `translateX(${v * r.width * .29}px)`; };
+    this.pad.addEventListener('pointerdown', (e) => { e.preventDefault(); this.pad.setPointerCapture?.(e.pointerId); this.held = true; mv(e); }); this.pad.addEventListener('pointermove', (e) => this.held && mv(e)); const up = () => { this.held = false; this.steer = 0; this.knob.style.transform = ''; }; this.pad.addEventListener('pointerup', up); this.pad.addEventListener('pointercancel', up);
+    this.touch = h('div', {}, this.pad, h('button', { class: 'pad gas', ...on('gas') }, 'Gas'), h('button', { class: 'pad brk', ...on('brake') }, 'Brake'), h('button', { class: 'pad hand', ...on('hand') }, 'Drift'), this.nosBtn = h('button', { class: 'pad nos', ...on('nos') }, 'Nitrous'));
+    this.el = h('div', { class: 'hud', hidden: true }, this.cv, this.call, this.keys, h('div', { class: 'corner' }, h('button', { class: 'pill', onclick: () => app.garageIn() }, 'Garage'), h('button', { class: 'pill', onclick: () => app.camNext() }, 'Camera'), h('button', { class: 'pill', onclick: () => app.recover() }, 'Reset')), this.touch); document.getElementById('ui').append(this.el);
+  }
+  show(on) { this.el.hidden = !on; this.touch.hidden = !this.app.touch; this.nosBtn.hidden = !this.app.b.t.nitrous; this.t = 0; this.calm = 0; this.keys.classList.remove('off'); this.btn = {}; this.call.classList.remove('on'); }
+  say(a, b = '') { this.cb.textContent = a; this.cs.textContent = b; this.call.classList.add('on'); this.ct = 2.2; }
+  update(dt, s, m) {
+    this.t += dt; if (this.t > 9) this.keys.classList.add('off'); if (m.msg) this.say(m.msg[1], m.msg[0]); else if (m.chain > 40) { this.cb.textContent = Math.round(m.chain).toLocaleString('en-US'); this.cs.textContent = 'Drift'; this.call.classList.add('on'); this.ct = .25; } else if ((this.ct = (this.ct || 0) - dt) <= 0) this.call.classList.remove('on');
+    // steady cruise: the display steps back and leaves the road
+    const steady = Math.abs(s.ax) < 1.6 && Math.abs(s.ay) < 2.5 && s.vx > 8 && !s.nosOn && s.heat < .75; this.calm = steady ? this.calm + dt : 0; this.cv.style.opacity = this.calm > 2.5 ? .22 : 1; this.draw(s);
+  }
+  draw(s) {
+    const cv = this.cv, k = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; if (!W) return; if (cv.width !== Math.round(W * k)) { cv.width = Math.round(W * k); cv.height = Math.round(H * k); } const c = cv.getContext('2d'), p = s.p; c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, W, H); c.shadowColor = '#000b'; c.shadowBlur = 8;
+    const top = Math.ceil(p.red / 1000), y = H - 40, L = 18, R = W - 18, X = (r) => L + Math.min(1, r / (top * 1000)) * (R - L), line = (a, b, col, w = 7) => { c.beginPath(); c.moveTo(a, y); c.lineTo(b, y); c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.stroke(); };
+    line(L, R, '#eef0ea66'); line(X(p.red * .94), R, '#e2473b'); const hot = s.rpm > p.red * .94; line(L, X(s.rpm), hot ? '#e2473b' : '#19a184'); c.font = '600 16px "Barlow Condensed"'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (let i = 0; i <= top; i++) { const x = X(i * 1000), past = s.rpm >= i * 1000; c.beginPath(); c.arc(x, y, 5.5, 0, 7); c.fillStyle = past ? '#fff' : '#14231f'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = '#eef0ea'; c.stroke(); c.fillStyle = '#eef0ea'; c.fillText(i, x, y + 20); } c.beginPath(); c.arc(X(s.rpm), y, 10, 0, 7); c.fillStyle = '#f4b81c'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#14231f'; c.stroke();
+    // speed, with the gear in a route bullet
+    const v = Math.round(Math.abs(s.vx) * mph), cx = W / 2, gx = cx - (W < 460 ? 80 : 96); c.fillStyle = '#fff'; c.font = '600 66px "Barlow Condensed"'; c.textAlign = 'right'; c.fillText(v, cx + 26, H - 84); c.textAlign = 'left'; c.font = '600 20px "Barlow Condensed"'; c.fillText('mph', cx + 33, H - 68); c.beginPath(); c.arc(gx, H - 86, 20, 0, 7); c.fillStyle = s.gear < 0 ? '#c8332b' : '#0f5b4b'; c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '600 27px "Barlow Condensed"'; c.fillText(s.gear < 0 ? 'R' : s.gear, gx, H - 84);
+    const bar = (x, w, u, t, col) => { c.textAlign = 'left'; c.font = '600 16px "Barlow Condensed"'; c.fillStyle = '#fff'; c.fillText(t, x, H - 84); c.fillStyle = '#eef0ea55'; c.fillRect(x, H - 72, w, 6); c.fillStyle = col; c.fillRect(x, H - 72, w * Math.max(0, Math.min(1, u)), 6); }; const bw = Math.min(110, W * .17);
+    if (p.ind.max) bar(L, bw, s.boost / p.ind.max, `${W < 460 ? '' : 'Boost '}${Math.max(0, s.boost * 14.5).toFixed(0)} psi`, '#ffd257'); if (s.heat > .5 || s.limp) bar(W < 460 ? R - bw : L + bw + 16, W < 460 ? bw : bw * .6, s.heat, s.limp ? 'Too hot' : 'Heat', '#ff6a4d'); if (p.nosKg && !(W < 460 && (s.heat > .5 || s.limp))) bar(R - bw, bw, s.nos / p.nosKg, 'Nitrous', '#6fd0ff');
+  }
+}

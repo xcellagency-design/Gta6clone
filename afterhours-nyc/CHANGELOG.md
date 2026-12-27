@@ -1,5 +1,12 @@
 # Changelog
 
+## Browser garage 0.1.0 - 2026-12-27
+- **`prototypes/garage`:** a separate one-file browser prototype. Nothing in the Godot game changed.
+- Build: 8 body part groups, 6 wheel designs, 7 paint finishes on 6 zones, up to 40 decal layers placed on the car, stance, underglow, tint, lamp and exhaust-flame colours.
+- Tune: 8 engines, 6 kinds of boost, 7 upgrade tracks, gears, grip balance, nitrous, with a dyno graph. Any part fits any car; too much boost overheats and bad gears are slow. The figures come from running the driving physics.
+- Drive: a made-up wet city at night with a drift lot, an elevated line, props that fly, drift points, 0-60 and quarter-mile times. Keyboard and touch.
+- Builds are saved in the browser and shared as text codes.
+
 ## 0.5.0 - 2026-12-27: a second hero car
 - **V10 Prototype:** an original mid-engine car you can pick under Garage, Car. Own body, cockpit, dials, three wheel designs, ten-cylinder engine sound, handling and camera positions. The Vesper stays the default.
 - Each car keeps its own paint, set-up and parts. Older saves load, and their choices stay with the Vesper.

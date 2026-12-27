@@ -31,6 +31,7 @@ images were inspected. "Performance verified" needs a real GPU, so nothing rende
 | Traffic: signals, stop signs, right of way, passing, collisions | Tested; driving and lamps visually verified, a crash not |
 | Pedestrians: walking, crossing, dodging, falling and getting up | Tested; walking visually verified, the fall not |
 | Motion blur | Visually verified in the chase camera |
+| Browser garage (`prototypes/garage`): build, tune, test drive, touch controls | Tested in Node and headless Chromium at desktop and phone size, visually verified; **no real GPU or phone, sound never listened to, gamepad never tried** |
 | Police, story, characters on foot, damage, multiplayer | Planned |
 | Console versions | Blocked on platform approval |
 

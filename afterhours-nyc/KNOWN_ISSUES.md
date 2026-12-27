@@ -29,6 +29,12 @@
 - Pedestrians have simple faces and hands and do not look good within about two metres. They are not solid to traffic cars knocked loose.
 - Horn, tyre and crash sounds have never been listened to.
 
+**Browser garage** (`prototypes/garage`)
+- Checked only on software rendering. Speed on a real graphics chip or phone is unknown; it lowers its own picture size, then its quality, when slow.
+- The city is invented, with parked cars only: no moving traffic, people, opponents or race route. Reflections and lamp light are simplified.
+- One car (the Vesper). Camber, wide wheels and extreme heights can clip the bodywork. A decal on one side only always goes on the right side.
+- Horsepower, times and speeds are the prototype's own physics, not data from real cars.
+
 **Presentation**
 - Siding, stucco, roof shingle and flat-roof textures are synthesised: no free scan of the Long Island kinds was found on Poly Haven or ambientCG. The other eight surfaces are photo scans.
 - Clouds are drawn at half resolution and show a faint grain at their edges.
