@@ -6,6 +6,7 @@ images were inspected. "Performance verified" needs a real GPU, so nothing rende
 | Feature | Status |
 |---|---|
 | Vehicle physics: suspension, tyres, drivetrain, ABS/TC/stability, three handling presets | Tested |
+| In-game list of controls (H) | Tested against the key bindings, visually verified |
 | Keyboard driving, reset, recovery, gearbox modes | Tested with simulated key events |
 | Controller driving | Implemented; bindings checked, **never tried with a controller** |
 | Valley Stream slice: 224 cells, 64.6 km of road, 5,374 buildings | Tested, visually verified |
@@ -23,7 +24,10 @@ images were inspected. "Performance verified" needs a real GPU, so nothing rende
 | Sound | Implemented; **never listened to** |
 | Linux build | Exported; race start visually verified |
 | Windows build | Exported; **never run** |
-| Traffic, pedestrians, police, story, characters, damage, motion blur, multiplayer | Planned |
+| Traffic: signals, stop signs, right of way, passing, collisions | Tested; driving and lamps visually verified, a crash not |
+| Pedestrians: walking, crossing, dodging, falling and getting up | Tested; walking visually verified, the fall not |
+| Motion blur | Visually verified in the chase camera |
+| Police, story, characters on foot, damage, multiplayer | Planned |
 | Console versions | Blocked on platform approval |
 
 **No person has played this yet.** Handling feel, difficulty and fun are open questions.

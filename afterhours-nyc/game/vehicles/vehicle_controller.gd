@@ -77,7 +77,7 @@ func configure(s: Dictionary, p: Dictionary) -> void:
 	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE; linear_damp = 0.0
 	angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE; angular_damp = 0.05
 	contact_monitor = true; max_contacts_reported = 6
-	collision_layer = 2; collision_mask = 1 | 2
+	collision_layer = 2; collision_mask = 1 | 2 | 4  # 1 world, 2 driven cars, 4 traffic
 	var pm := PhysicsMaterial.new(); pm.friction = 0.25; pm.bounce = 0.05
 	physics_material_override = pm
 	if get_node_or_null("Hull") == null:

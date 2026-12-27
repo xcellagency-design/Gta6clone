@@ -16,6 +16,7 @@ func _open(area: String, activity: String, sky := "after_rain") -> Drive:
 	var d: Drive = load(Session.SCENE).instantiate(); add_child(d); return d
 
 func _controls() -> void:
+	Settings.set_value("traffic", 0)  # the keys are held blindly: other cars have their own suite
 	var d := _open("valley_stream", "free"); var c := d.player; await ticks(120)
 	check(c.on_ground == 4 and absf(c.speed) < 0.1, "car rests on North Central Avenue"); check(d.streamer.graph.nearest(Vector2(c.global_position.x, c.global_position.z)).edge.street == "North Central Avenue", "spawn street")
 	var p0 := c.global_position; var f0 := c.global_basis.z

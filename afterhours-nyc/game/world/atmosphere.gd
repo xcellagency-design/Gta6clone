@@ -12,6 +12,7 @@ const PRESETS := {
 	"day": {"name": "Clear day", "night": 0.0, "wet": 0.0, "rain": 0.0, "zenith": "#3f6ea8", "horizon": "#b9cbd8", "cloud_lit": "#f0f0ee", "cloud_dark": "#a7b2be", "glow": "#000000", "cover": 0.38, "stars": 0.0, "sky_e": 0.95, "amb": 0.9, "sun_e": 2.2, "sun_c": "#fff1de", "sun_deg": [-38, 130], "fog": 0.0007, "fog_c": "#a9bccb", "exp": 0.72},
 }
 var env := Environment.new()
+var blur: MotionBlur
 var sun := DirectionalLight3D.new()
 var night := 1.0
 var wetness := 0.85
@@ -31,6 +32,7 @@ func _ready() -> void:
 	env.glow_enabled = true; env.glow_intensity = 0.45; env.glow_bloom = 0.0; env.glow_hdr_threshold = 1.25; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	env.fog_enabled = true; env.fog_sky_affect = 0.0; env.fog_aerial_perspective = 0.35
 	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
+	blur = MotionBlur.new(); var comp := Compositor.new(); comp.compositor_effects = [blur]; we.compositor = comp
 	sun.shadow_enabled = true; sun.directional_shadow_max_distance = 220.0; sun.directional_shadow_blend_splits = true; sun.shadow_blur = 1.2; sun.light_angular_distance = 0.6; add_child(sun)
 	apply_quality()
 
@@ -47,6 +49,7 @@ static func _volume() -> ImageTexture3D:
 func apply_quality() -> void:
 	var q: int = Settings.get_value("quality")
 	RenderingServer.global_shader_parameter_set("detail", float(q)); _sky.set_shader_parameter("cloud_steps", [0, 28, 56][q])
+	blur.configure(Settings.get_value("motion_blur"), q)
 	var vp := get_viewport()
 	if vp: vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][q]
 	env.ssil_enabled = q >= 2; env.ssil_radius = 4.0; env.ssil_intensity = 0.8

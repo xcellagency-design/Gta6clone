@@ -13,3 +13,5 @@ Built the pipeline, car, world, races and menus in one day.
 - **AI crashed in the wet.** Corner speeds assumed dry grip; they now scale with it.
 - **A silent test hang.** A suite that failed to load left the runner idling until its timeout. It now fails at once.
 - **Cell size.** Expected 256 m to win on overhead; measurement clearly favoured 128 m.
+- **Traffic.** Cars first stopped too close behind an obstacle to steer round it, then clipped it. They now leave 4.8 m behind something that will not move and swing out within a car length.
+- **Denser traffic found more.** With 44 cars instead of 34, held-up cars crept over the line after the light had changed, and new cars could appear inside others near junctions. Permission to cross is now withdrawn when the light changes, and new cars are checked at the place they really take.

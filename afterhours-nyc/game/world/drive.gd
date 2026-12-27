@@ -9,6 +9,8 @@ var sky: Atmosphere
 var lamps: StreetLights
 var cover: GroundCover
 var ambient: AmbientFx
+var traffic: Traffic
+var walkers: Pedestrians
 var player: VehicleController
 var look: VehicleVisual
 var input := PlayerInput.new()
@@ -43,6 +45,7 @@ func _ready() -> void:
 		hud = Hud.new(); add_child(hud); hud.setup(player, streamer); hud.minimap.race = race
 		pause = PauseMenu.new(); add_child(pause); pause.drive = self
 		for n in ["city", "rain"]: var p := AudioStreamPlayer.new(); p.stream = VehicleAudio.stream(n, true); add_child(p); p.play(); _sound[n] = p
+	_public_life()
 	if race:
 		race.add_entrant(player, "You")
 		for i in def.opponents.size():
@@ -54,7 +57,17 @@ func _ready() -> void:
 	streamer.set_focus(player.global_position, Vector3.ZERO); streamer.load_now(150.0 if visuals else 100.0)
 	if camera.is_inside_tree(): camera.snap()
 	Settings.changed.connect(_on_setting)
+	if traffic: traffic.populate(); walkers.populate()
 	ready_to_drive.emit()
+
+## Traffic and people live in the town, not on the proving ground. Races run on closed roads.
+func _public_life() -> void:
+	if Session.area == "proving_ground": return
+	traffic = Traffic.new(); add_child(traffic); traffic.setup(streamer, [player])
+	if sky: traffic.clock_from = sky.clock; traffic.camera = camera
+	walkers = Pedestrians.new(); add_child(walkers); walkers.setup(streamer, traffic, [player])
+	if race: traffic.set_level(0); walkers.crossing = false
+	if visuals: walkers.camera = camera; var a := TrafficView.new(); add_child(a); a.setup(traffic); var b := PeopleView.new(); add_child(b); b.setup(walkers)
 
 func free_spawn() -> Transform3D:
 	var s: Dictionary = streamer.manifest.get("spawns", {}).get("default", {})
@@ -76,6 +89,7 @@ func dress(c: VehicleController, l: Dictionary, is_player: bool) -> VehicleVisua
 func set_weather(id: String) -> void:
 	Session.weather = id; var p: Dictionary = Atmosphere.PRESETS.get(id, Atmosphere.PRESETS.after_rain)
 	for c in [player] + rivals: if c: c.wetness = p.wet
+	if traffic: traffic.night = p.night; walkers.set_rain(p.rain)
 	if sky:
 		sky.apply(id)
 		for c in [player] + rivals:
@@ -83,7 +97,10 @@ func set_weather(id: String) -> void:
 	if _sound: _sound.city.volume_db = -30.0; _sound.rain.volume_db = linear_to_db(maxf(0.0001, p.rain * 0.30))
 
 func _on_setting(k: String) -> void:
-	if k == "quality" and sky: sky.apply_quality(); cover.apply_quality(); streamer.view_radius = [230.0, 330.0, 430.0][Settings.get_value("quality")]
+	if k == "motion_blur" and sky: sky.apply_quality()
+	elif k == "quality" and sky: sky.apply_quality(); cover.apply_quality(); streamer.view_radius = [230.0, 330.0, 430.0][Settings.get_value("quality")]
+	elif k == "traffic" and traffic and race == null: traffic.set_level(Settings.get_value(k))
+	elif k == "pedestrians" and walkers: walkers.set_level(Settings.get_value(k))
 	elif k == "preset": player.preset = VehicleSpec.load_preset(Settings.get_value("preset"))
 
 func _physics_process(_dt: float) -> void:
@@ -99,10 +116,16 @@ func _process(dt: float) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("cycle_weather"):
 		var ks := Atmosphere.PRESETS.keys(); var n: String = ks[(ks.find(Session.weather) + 1) % ks.size()]; set_weather(n); Events.notify.emit(Atmosphere.PRESETS[n].name, 1.6)
+	elif e.is_action_pressed("cycle_blur"): var b: int = (Settings.get_value("motion_blur") + 1) % 3; Settings.set_value("motion_blur", b); Events.notify.emit("Motion blur: " + MotionBlur.LEVELS[b].to_lower(), 1.6)
+	elif e.is_action_pressed("cycle_traffic"): _cycle_traffic()
 	elif e.is_action_pressed("toggle_lights") and look: look.set_lights(not look.lights_on)
 	elif e.is_action_pressed("reset_car") and race and race.state == Race.RUNNING: race.retire_to_track(race.entrants[0])
 	elif e.is_action_pressed("screenshot") and visuals:
 		var path := "user://shot_%d.png" % Time.get_unix_time_from_system(); get_viewport().get_texture().get_image().save_png(path); Events.notify.emit("Saved " + ProjectSettings.globalize_path(path), 3.0)
+
+func _cycle_traffic() -> void:
+	if race or traffic == null: Events.notify.emit("No traffic here: closed roads" if race else "No traffic on the proving ground", 1.8); return
+	var n: int = (Settings.get_value("traffic") + 1) % 4; Settings.set_value("traffic", n); Events.notify.emit("Traffic: " + ["off", "light", "normal", "heavy"][n], 1.6)
 
 func _on_finished(r: Dictionary) -> void:
 	r.best = Session.store.record(r.race, r.time, r.place, r.prize); input.enabled = false; player.brake = 0.4

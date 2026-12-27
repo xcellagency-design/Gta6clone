@@ -23,6 +23,8 @@ class Edge:
 	var street := ""
 	var mph := 30.0
 	var length := 0.0
+	var control_a := 0  # met by a driver arriving at a or at b: 0 nothing, 1 stop sign, 2 signal
+	var control_b := 0
 
 	func at(s: float) -> Vector2:
 		var i := clampi(cum.bsearch(s) - 1, 0, pts.size() - 2)
@@ -58,7 +60,7 @@ func _build(d: Dictionary) -> void:
 		if e.pts.size() < 2: continue
 		e.cum.append(0.0)
 		for i in range(1, e.pts.size()): e.cum.append(e.cum[-1] + e.pts[i].distance_to(e.pts[i - 1]))
-		e.length = e.cum[-1]; e.width = q.w; e.lanes = int(q.n); e.oneway = bool(q.o); e.kind = q.c; e.street = q.s if q.s else ""; e.mph = q.v
+		e.length = e.cum[-1]; e.width = q.w; e.lanes = int(q.n); e.oneway = bool(q.o); e.kind = q.c; e.street = q.s if q.s else ""; e.mph = q.v; e.control_a = int(q.k[0]) if q.has("k") else 0; e.control_b = int(q.k[1]) if q.has("k") else 0
 		edges.append(e); out_edges[e.a].append(e.id)
 		if e.b != e.a: out_edges[e.b].append(e.id)
 		for i in e.pts.size() - 1:

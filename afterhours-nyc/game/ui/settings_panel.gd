@@ -9,6 +9,8 @@ func _init() -> void:
 	for k in d.presets: presets[k] = d.presets[k].name
 	_choice("Handling", "preset", presets)
 	_choice("Graphics", "quality", {0: "Low", 1: "Medium", 2: "High"})
+	_choice("Motion blur", "motion_blur", {0: "Off", 1: "Subtle", 2: "Strong"})
+	_choice("Traffic", "traffic", {0: "Off", 1: "Light", 2: "Normal", 3: "Heavy"}); _choice("Pedestrians", "pedestrians", {0: "Off", 1: "Few", 2: "Normal"})
 	_slider("Render scale", "render_scale", 0.5, 1.0, 0.05, "%.2f")
 	_slider("Field of view, horizontal", "fov", 60, 100, 1, "%d°")
 	_toggle("Widen view with speed", "dynamic_fov"); _toggle("Camera shake", "camera_shake"); _toggle("Fullscreen", "fullscreen"); _toggle("Vertical sync", "vsync")

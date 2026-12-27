@@ -3,7 +3,7 @@ extends Node
 
 signal changed(key: String)
 const PATH := "user://settings.json"
-const DEFAULTS := {"units": "mph", "quality": 1, "fov": 75.0, "fov_boost": 17.0, "dynamic_fov": true, "camera_shake": true, "dead_zone": 0.08, "linearity": 1.6, "volume": 0.8, "engine_volume": 0.8, "preset": "street", "render_scale": 1.0, "fullscreen": false, "vsync": true}
+const DEFAULTS := {"units": "mph", "quality": 1, "fov": 75.0, "fov_boost": 17.0, "dynamic_fov": true, "camera_shake": true, "motion_blur": 1, "traffic": 2, "pedestrians": 2, "dead_zone": 0.08, "linearity": 1.6, "volume": 0.8, "engine_volume": 0.8, "preset": "street", "render_scale": 1.0, "fullscreen": false, "vsync": true}
 ## action -> [physical keys], [joypad buttons], [axis, sign]
 const ACTIONS := {
 	"throttle": [[KEY_W, KEY_UP], [], [JOY_AXIS_TRIGGER_RIGHT, 1.0]], "brake": [[KEY_S, KEY_DOWN], [], [JOY_AXIS_TRIGGER_LEFT, 1.0]],
@@ -11,7 +11,8 @@ const ACTIONS := {
 	"handbrake": [[KEY_SPACE], [JOY_BUTTON_A], []], "shift_up": [[KEY_E], [JOY_BUTTON_RIGHT_SHOULDER], []], "shift_down": [[KEY_Q], [JOY_BUTTON_LEFT_SHOULDER], []],
 	"reset_car": [[KEY_R], [JOY_BUTTON_Y], []], "camera_next": [[KEY_C], [JOY_BUTTON_RIGHT_STICK], []], "look_back": [[KEY_B], [JOY_BUTTON_X], []],
 	"toggle_gearbox": [[KEY_G], [], []], "telemetry": [[KEY_F1], [], []], "debug_stream": [[KEY_F2], [], []], "toggle_units": [[KEY_U], [], []],
-	"toggle_lights": [[KEY_L], [JOY_BUTTON_DPAD_UP], []], "cycle_weather": [[KEY_F4], [], []], "hide_hud": [[KEY_F3], [], []], "screenshot": [[KEY_F12], [], []], "pause": [[KEY_ESCAPE], [JOY_BUTTON_START], []]}
+	"toggle_lights": [[KEY_L], [JOY_BUTTON_DPAD_UP], []], "cycle_weather": [[KEY_F4], [], []], "hide_hud": [[KEY_F3], [], []], "screenshot": [[KEY_F12], [], []], "pause": [[KEY_ESCAPE], [JOY_BUTTON_START], []],
+	"help": [[KEY_H], [JOY_BUTTON_DPAD_DOWN], []], "cycle_blur": [[KEY_M], [], []], "cycle_traffic": [[KEY_T], [], []]}
 var _v := DEFAULTS.duplicate()
 var persist := true
 
@@ -45,7 +46,8 @@ func load_file(path := PATH) -> void:
 		if not DEFAULTS.has(k): continue
 		if DEFAULTS[k] is int and d[k] is float: _v[k] = int(d[k])
 		elif typeof(d[k]) == typeof(DEFAULTS[k]): _v[k] = d[k]
-	_v.quality = clampi(_v.quality, 0, 2); _v.fov = clampf(_v.fov, 60.0, 100.0)
+	for k in ["quality", "motion_blur", "pedestrians"]: _v[k] = clampi(_v[k], 0, 2)
+	_v.traffic = clampi(_v.traffic, 0, 3); _v.fov = clampf(_v.fov, 60.0, 100.0)
 
 func save_file(path := PATH) -> void:
 	var f := FileAccess.open(path, FileAccess.WRITE)

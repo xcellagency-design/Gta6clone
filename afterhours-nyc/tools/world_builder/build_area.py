@@ -198,7 +198,7 @@ def build(area_file, cell=None, out=None, quiet=False):
             signal = n in sig_nodes; q = Point(offset_pt(gg, d, w/2)[:2]); stop = (not signal) and any(q.distance(s) < 13 for s in stops)
             if signal or stop:
                 back = 5.2 if signal else 1.2; x, z, yaw, t = offset_pt(gg, d-back, 0); lo, hi = (-w/2+.4, w/2-.4) if e["oneway"] else (.3, w/2-.4)
-                white.append(LineString([(x-t[1]*lo, z+t[0]*lo), (x-t[1]*hi, z+t[0]*hi)]).buffer(.22, cap_style="flat")); approaches.append((n, e, gg, d-back, signal))
+                white.append(LineString([(x-t[1]*lo, z+t[0]*lo), (x-t[1]*hi, z+t[0]*hi)]).buffer(.22, cap_style="flat")); approaches.append((n, e, gg, d-back, signal)); e.setdefault("ctl", [0, 0])[end == "b"] = 2 if signal else 1
                 if signal:
                     x, z, yaw, t = offset_pt(gg, d-2.2, 0); k = -w/2+.6
                     while k < w/2-.5:
@@ -404,7 +404,7 @@ def build(area_file, cell=None, out=None, quiet=False):
     # ---- routing graph
     sub = defaultdict(list)
     G = {"nodes": [[x, z, round(float(T.h(x, z)), 2), int(i in junction), int(i in sig_nodes)] for i, (x, z) in enumerate(nodes)], "edges": []}
-    for e in edges: G["edges"].append({"a": e["a"], "b": e["b"], "p": [round(float(v), 2) for xy in e["g"].simplify(.15).coords for v in xy[:2]], "w": e["w"], "n": e["lanes"], "o": int(e["oneway"]), "c": e["cls"], "s": e["name"], "v": e["mph"], "l": round(e["g"].length, 1)})
+    for e in edges: G["edges"].append({"a": e["a"], "b": e["b"], "p": [round(float(v), 2) for xy in e["g"].simplify(.15).coords for v in xy[:2]], "w": e["w"], "n": e["lanes"], "o": int(e["oneway"]), "c": e["cls"], "s": e["name"], "v": e["mph"], "l": round(e["g"].length, 1), **({"k": e["ctl"]} if "ctl" in e else {})})  # k: control met at end a and end b, 1 stop sign, 2 signal
     (out/"graph.json").write_text(json.dumps(G, separators=(",", ":")))
     # ---- validation
     rep.update(cells=len(cells), nodes=len(nodes), edges=len(edges), junctions=len(junction), signal_junctions=len(sig_nodes), road_km=round(sum(e["g"].length for e in main)/1000, 2), playable_km2=round((A.bbox[2]-A.bbox[0])*(A.bbox[3]-A.bbox[1])/1e6, 3), props={k: len(v) for k, v in props.items()}, **stats)

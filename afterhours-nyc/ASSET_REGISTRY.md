@@ -5,7 +5,8 @@ Every asset is original output of a script here unless noted. No AI image, model
 | Assets | Source | Rights | State |
 |---|---|---|---|
 | `assets/vehicles/vesper.glb`, wheels, brake | `tools/blender/build_vehicles.py` | Project | 43k triangles; fictional design, no reference mesh |
-| `assets/vehicles/street_*.glb` | same | Project | Placeholder parked cars |
+| `assets/vehicles/street_*.glb` | same | Project | Placeholder parked and traffic cars |
+| `assets/people/*.glb` | `tools/blender/build_people.py` | Project | Prototype; five bodies lofted from numbers, no scan or reference mesh |
 | `assets/props/*.glb` | `tools/blender/build_props.py` | Project | Prototype |
 | `assets/textures/*.png` | `tools/make_textures.py` | Project | Shop names invented |
 | `assets/textures/pbr/{albedo,normal,orh}.jpg` | `tools/fetch_scans.py`, `tools/make_pbr.py` | 8 layers Poly Haven, CC0; 4 layers project | Scan ids, authors and MD5 in `tools/scans.json` |

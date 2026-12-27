@@ -43,7 +43,8 @@ def hit(d, f0, n0): t = np.arange(int(SR*d))/SR; return sum(np.exp(-t*k)*np.sin(
 save("impact_heavy", hit(.9, 62, 1.2)); save("impact_light", hit(.4, 170, .8))
 t = np.arange(int(SR*.10))/SR; save("shift", np.exp(-t*60)*(R.normal(size=len(t))*.6+np.sin(2*np.pi*140*t)))
 def beep(f, d): t = np.arange(int(SR*d))/SR; return np.sin(2*np.pi*f*t)*np.minimum(1, t*200)*np.minimum(1, (d-t)*30)+.25*np.sin(4*np.pi*f*t)*np.exp(-t*8)
-save("beep", beep(520, .16), .5); save("go", beep(784, .5), .5); save("gate", beep(659, .09), .4); save("click", beep(1200, .03), .3)
+save("beep", beep(520, .16), .5); t = np.arange(int(SR*.62))/SR; save("horn", np.tanh(1.6*sum(np.sin(2*np.pi*f*k*t+k)/k**.8 for f in (415, 523) for k in range(1, 7)))*np.minimum(1, t*70)*np.minimum(1, (.62-t)*28), .7)  # two-tone car horn
+save("go", beep(784, .5), .5); save("gate", beep(659, .09), .4); save("click", beep(1200, .03), .3)
 if __name__ == "__main__":
     import glob
     for f in sorted(glob.glob("assets/audio/*.wav")):

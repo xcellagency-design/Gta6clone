@@ -12,6 +12,9 @@ var _center := UiKit.label("", 120, UiKit.TEXT, "SemiBold"); var _race_l := UiKi
 var _tele := Label.new(); var _stream := Label.new(); var _wrong := UiKit.label("WRONG WAY", 44, UiKit.ALERT, "SemiBold")
 var _street_timer := 0.0
 var _go_t := 0.0
+var help_card := PanelContainer.new()
+var _hint := UiKit.label("Esc  menu      H  controls", 20)
+var _hint_t := 14.0
 var _trace: Array = []
 
 func setup(c: VehicleController, s: WorldStreamer) -> void:
@@ -27,6 +30,9 @@ func setup(c: VehicleController, s: WorldStreamer) -> void:
 	_tele.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); _tele.offset_left = -440; _tele.offset_right = -24; _tele.offset_top = 24
 	_stream.position = Vector2(40, 190)
 	for l: Label in [_street, _note, _center, _race_big, _race_l, _race_time, _wrong]: l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7)); l.add_theme_constant_override("shadow_offset_y", 2); l.add_theme_constant_override("shadow_offset_x", 0)
+	help_card.set_anchors_preset(Control.PRESET_CENTER); help_card.grow_horizontal = Control.GROW_DIRECTION_BOTH; help_card.grow_vertical = Control.GROW_DIRECTION_BOTH; help_card.mouse_filter = Control.MOUSE_FILTER_IGNORE; help_card.visible = false; help_card.theme = UiKit.theme(); add_child(help_card)
+	var hv := VBoxContainer.new(); help_card.add_child(hv); hv.add_child(UiKit.label("Controls", 30, UiKit.TEXT, "SemiBold")); hv.add_child(PauseMenu.controls_table()); hv.add_child(UiKit.label("H closes this list. The game keeps running.", 18, UiKit.DIM))
+	_place(_hint, 0.5, 0.955); _hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); _hint.add_theme_constant_override("shadow_offset_y", 2)
 	Events.notify.connect(func(t: String, sec: float) -> void: _note.text = t; _note_t = sec)
 	Events.race_state_changed.connect(_on_race)
 
@@ -34,7 +40,8 @@ func _place(l: Label, ax: float, ay: float) -> void:
 	l.anchor_left = ax; l.anchor_right = ax; l.anchor_top = ay; l.anchor_bottom = ay; l.grow_horizontal = Control.GROW_DIRECTION_BOTH; l.grow_vertical = Control.GROW_DIRECTION_BOTH; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; root.add_child(l)
 
 func _unhandled_input(e: InputEvent) -> void:
-	if e.is_action_pressed("telemetry"): _tele.visible = not _tele.visible
+	if e.is_action_pressed("help"): help_card.visible = not help_card.visible; _hint_t = 0.0
+	elif e.is_action_pressed("telemetry"): _tele.visible = not _tele.visible
 	elif e.is_action_pressed("debug_stream"): _stream.visible = not _stream.visible
 	elif e.is_action_pressed("hide_hud"): root.visible = not root.visible
 	elif e.is_action_pressed("toggle_units"): Settings.set_value("units", "kmh" if Settings.get_value("units") == "mph" else "mph")
@@ -43,7 +50,7 @@ func show_streaming(on: bool) -> void: _stream.visible = on
 
 func _process(dt: float) -> void:
 	if car == null: return
-	dial.queue_redraw(); _note_t -= dt; _note.modulate.a = clampf(_note_t * 3.0, 0.0, 1.0); _go_t -= dt
+	dial.queue_redraw(); _hint_t -= dt; _hint.modulate.a = clampf(_hint_t, 0.0, 1.0); _note_t -= dt; _note.modulate.a = clampf(_note_t * 3.0, 0.0, 1.0); _go_t -= dt
 	_street_timer -= dt
 	if _street_timer <= 0.0:
 		_street_timer = 0.25; var h := streamer.graph.nearest(Vector2(car.global_position.x, car.global_position.z), 30.0); var n: String = h.edge.street if h else ""

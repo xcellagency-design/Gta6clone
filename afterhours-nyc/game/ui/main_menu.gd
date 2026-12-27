@@ -60,9 +60,15 @@ func _btn(t: String, fn: Callable, note := "") -> Button:
 	if note: page.add_child(UiKit.label(note, 18, UiKit.DIM))
 	return b
 
+func _unhandled_input(e: InputEvent) -> void:
+	if e.is_action_pressed("pause"): home()
+	elif e.is_action_pressed("help"): controls()
+
+func controls() -> void: _clear("Controls"); page.add_child(PauseMenu.controls_table())
+
 func home() -> void:
 	_clear("", false); _btn("Drive Valley Stream", func() -> void: Session.start("valley_stream", "free")).grab_focus(); _btn("Races", races); _btn("Proving Ground", func() -> void: Session.start("proving_ground", "free")); _btn("Garage", garage); _btn("Time and weather: " + Atmosphere.PRESETS[Session.weather].name, _next_sky)
-	_btn("Settings", func() -> void: _clear("Settings"); page.add_child(SettingsPanel.new())); _btn("Controls", func() -> void: _clear("Controls"); page.add_child(PauseMenu.controls_table())); _btn("Quit", get_tree().quit)
+	_btn("Settings", func() -> void: _clear("Settings"); page.add_child(SettingsPanel.new())); _btn("Controls", controls); _btn("Quit", get_tree().quit)
 func _next_sky() -> void: var k := Atmosphere.PRESETS.keys(); Session.weather = k[(k.find(Session.weather) + 1) % k.size()]; home()
 
 func races() -> void:

@@ -12,7 +12,12 @@ const SHOTS := {
 	"grass_day": {"street": "North Grove Street", "near": [0, 0], "sky": "day", "eye": [-4.6, 0.75, -1.0], "look": [-6.2, 0.1, 6]}, "parked_day": {"street": "North Grove Street", "near": [0, 0], "sky": "day", "eye": [-0.5, 1.5, 3.0], "look": [3.0, 0.7, 9.0]},
 	"menu": {"menu": true}, "garage": {"menu": true, "page": "garage"}, "races": {"menu": true, "page": "races"},
 	"spawn_night": {}, "spawn_day": {"sky": "overcast"}, "spawn_clear": {"sky": "day"},
-	"drive_night": {"drive": 4.0}, "drive_rain": {"sky": "night_rain", "drive": 3.0}, "dusk": {"sky": "dusk", "drive": 2.5},
+	"drive_night": {"drive": 4.0}, "drive_rain": {"sky": "night_rain", "drive": 3.0}, "blur_day": {"sky": "day", "street": "North Grove Street", "near": [0, 0], "drive": 5.5, "blur": 2}, "blur_off": {"sky": "day", "street": "North Grove Street", "near": [0, 0], "drive": 5.5, "blur": 0}, "blur_night": {"drive": 5.5, "blur": 1},
+	"people_line": {"street": "Rockaway Avenue", "near": [300, 500], "sky": "overcast", "line": true, "eye": [-5.6, 1.45, 2.2], "look": [-6.3, 1.0, 8.0]}, "people_rain": {"street": "Rockaway Avenue", "near": [300, 500], "sky": "night_rain", "line": true, "eye": [-5.6, 1.45, 2.2], "look": [-6.3, 1.0, 8.0]},
+	"street_day": {"street": "Rockaway Avenue", "near": [300, 500], "sky": "day", "wait": 14.0, "life": true, "cars": 3}, "street_night": {"street": "Rockaway Avenue", "near": [300, 500], "wait": 14.0, "life": true, "cars": 3}, "street_rain": {"street": "West Merrick Road", "near": [150, 90], "sky": "night_rain", "wait": 16.0, "life": true, "cars": 3},
+	"junction_day": {"street": "West Merrick Road", "near": [150, 90], "sky": "overcast", "wait": 22.0, "life": true, "cars": 3, "eye": [3.5, 4.5, -8.0], "look": [0, 0.6, 22]}, "traffic_close": {"street": "Rockaway Avenue", "near": [300, 500], "sky": "day", "cars": 1, "life": true, "convoy": true, "eye": [1.0, 1.35, 3.2], "look": [3.9, 0.7, 9]}, "traffic_lamps": {"street": "Rockaway Avenue", "near": [300, 500], "cars": 1, "convoy": true, "eye": [1.0, 1.35, 3.2], "look": [3.9, 0.7, 9]},
+	"help": {"sky": "overcast", "help": true},
+	"dusk": {"sky": "dusk", "drive": 2.5},
 	"proving": {"area": "proving_ground", "sky": "day", "drive": 3.0}, "proving_night": {"area": "proving_ground", "drive": 3.0},
 	"race": {"race": "central_run", "wait": 0.4}, "race_go": {"race": "central_run", "wait": 8.0}, "race_mid": {"race": "central_run", "wait": 26.0, "auto": true}, "race_day": {"race": "sunrise_loop", "sky": "day", "wait": 20.0, "auto": true},
 	"orbit_front": {"cam": "orbit", "yaw": 0.55, "hud": false}, "orbit_rear": {"cam": "orbit", "yaw": 3.75, "hud": false}, "orbit_day": {"cam": "orbit", "yaw": 0.55, "sky": "overcast", "hud": false}, "orbit_rear_day": {"cam": "orbit", "yaw": 3.75, "sky": "overcast", "hud": false},
@@ -45,15 +50,20 @@ func _shoot(n: String, s: Dictionary) -> void:
 		if s.has("near"): m.set_process(false); m.cam.position = Vector3(sin(s.yaw) * s.near, 0.85, 0.5 + cos(s.yaw) * s.near); m.cam.look_at(Vector3(0, 0.5, 1.2))
 		get_viewport().disable_3d = false; RenderingServer.render_loop_enabled = true; await _frames(4); await _save(n); m.queue_free(); await _frames(2); return
 	Session.area = s.get("area", "valley_stream"); Session.activity = s.get("race", "free"); Session.weather = s.get("sky", "after_rain")
+	Settings.set_value("motion_blur", s.get("blur", 1)); Settings.set_value("traffic", s.get("cars", 2)); Settings.set_value("pedestrians", 2)
 	var d: Drive = load("res://game/world/drive.tscn").instantiate(); add_child(d)
-	d.input.set_physics_process(false)
+	d.input.set_physics_process(false); d.sky.blur.dt_override = 1.0 / 60.0
 	if s.has("street"):
 		var h := d.streamer.graph.find_street(s.street, Vector2(s.near[0], s.near[1])); var p: Vector2 = h.point; var q: Vector2 = h.dir; p += Vector2(-q.y, q.x) * h.edge.width * 0.2
 		if h.edge.oneway: p = h.point
 		d.player.place(Transform3D(Basis(Vector3.UP, atan2(q.x, q.y)), Vector3(p.x, d.streamer.ground_height(p.x, p.y) + 0.05, p.y))); d.streamer.set_focus(d.player.global_position, Vector3.ZERO); d.streamer.load_now(330.0)
 	else: d.streamer.load_now(260.0)
+	if s.has("line"): _line_up(d)
+	if s.has("convoy"): _convoy(d)
+	elif s.has("life"): d.traffic.set_level(0); d.traffic.set_level(s.cars); d.traffic.populate(16.0); d.walkers.set_level(0); d.walkers.set_level(2); d.walkers.populate(8.0)
 	if s.has("cam"): d.camera.mode = s.cam; d.camera.orbit_yaw = s.get("yaw", 0.6)
 	if s.get("tele", false): d.hud.show_telemetry(true); d.hud.show_streaming(true)
+	if s.has("help"): d.hud.help_card.visible = true
 	if s.has("hud"): d.hud.root.visible = s.hud
 	d.hud._note_t = 0.0; d.camera.snap()
 	if s.has("drive"):
@@ -73,6 +83,16 @@ func _shoot(n: String, s: Dictionary) -> void:
 		if s.has("eye"): _hold(d, s)
 		await get_tree().process_frame
 	await _save(n); d.queue_free(); await _frames(2)
+
+## One of each body type on the pavement, caught at different points of the walk.
+func _line_up(d: Drive) -> void:
+	d.traffic.set_level(0); d.walkers.set_level(0); d.walkers.level = 0; var at := Vector2(d.player.global_position.x, d.player.global_position.z); var h := d.streamer.graph.nearest(at); var z := d.player.global_basis.z; var fw: bool = (h.dir as Vector2).dot(Vector2(z.x, z.z)) > 0.0
+	for i in 10:
+		var p := d.walkers.add_person(h.edge, (i % 4 == 3) == fw, i % 4 == 3, h.s + (5.4 + i * 0.95) * (1.0 if fw else -1.0)); p.model = i % 5; p.seed = fmod(i * 0.377 + 0.11, 1.0); p.phone = i == 3; p.umbrella = i % 2 == 0; p.tint = i * 3; p.lat = 0.9 * (i % 3 - 1); p.pos += Vector2(p.h.y, -p.h.x) * p.lat * 0.8; p.next_think = 1e9; p.amp = 1.0; p.v = p.pace
+
+func _convoy(d: Drive) -> void:
+	d.traffic.set_level(0); d.traffic.level = 0; var at := Vector2(d.player.global_position.x, d.player.global_position.z); var h := d.streamer.graph.nearest(at); var z := d.player.global_basis.z; var fw: bool = (h.dir as Vector2).dot(Vector2(z.x, z.z)) > 0.0
+	for i in 4: var c := d.traffic.add_car(h.edge, not fw, 0, 7.0, h.s + (15.5 + i * 8.5) * (1.0 if fw else -1.0)); c.type = i; c.tint = [6, 3, 15, 2][i]; if i == 1: c.a = -2.0; c.next_think = 1e9
 
 func _hold(d: Drive, s: Dictionary) -> void:
 	var t := d.player.global_transform; t.basis = Basis(Vector3.UP, atan2(t.basis.z.x, t.basis.z.z)); d.camera.global_position = t * Vector3(s.eye[0], s.eye[1], s.eye[2]); d.camera.look_at(t * Vector3(s.look[0], s.look[1], s.look[2]))

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 - 2026-12-27: living streets
+- **Traffic:** up to 44 cars follow the real street graph. They keep their distance, obey signals and stop signs, give way at junctions, indicate, brake for you, sound the horn and drive round a blocked lane. Hit one and it becomes a free body with real mass.
+- **Pedestrians:** up to 30 people in five original body types walk the pavements, cross with the signals or in a gap, jump out of the way, carry umbrellas in rain, and get up again if knocked down.
+- **Motion blur:** per-pixel, from the velocity buffer. Off, subtle or strong; the player's car stays sharp.
+- **Controls:** H shows every shortcut while driving, T changes traffic, M changes motion blur. Esc goes back in the main menu.
+- Settings for traffic, pedestrians and motion blur. Checks in `tests/test_traffic.gd`.
+
 ## 0.2.1 - 2026-12-27: photo-scanned surfaces
 - **Photo scans:** asphalt, concrete, grass, brick, corrugated metal, bark, wood and fallen leaves come from Poly Haven scans (CC0), tiled at their true size.
 - `tools/fetch_scans.py` downloads the pinned scans and checks their MD5.

@@ -29,7 +29,8 @@ func close() -> void: get_tree().paused = false; _shade.visible = false
 func _settings() -> void:
 	var v := _card(640); v.add_child(UiKit.label("Settings", 34, UiKit.TEXT, "SemiBold")); v.add_child(SettingsPanel.new()); var b := UiKit.button("Back", open); v.add_child(b); b.grab_focus()
 
-const HELP := [["Throttle, brake", "W S  or arrows", "RT LT"], ["Steer", "A D  or arrows", "Left stick"], ["Handbrake", "Space", "A"], ["Shift down, up (manual)", "Q E", "LB RB"], ["Automatic or manual", "G", ""], ["Recover car", "R", "Y"], ["Next camera", "C", "Right stick click"], ["Look back", "B", "X"], ["Lights", "L", "D-pad up"], ["Weather and time", "F4", ""], ["MPH or KM/H", "U", ""], ["Telemetry, streaming", "F1  F2", ""], ["Hide HUD, screenshot", "F3  F12", ""], ["Pause", "Esc", "Start"]]
+const HELP := [["Menu, pause", "Esc", "Start"], ["This list", "H", "D-pad down"], ["Throttle, brake", "W S  or arrows", "RT LT"], ["Reverse", "Hold S when stopped", "Hold LT"], ["Steer", "A D  or arrows", "Left stick"], ["Handbrake", "Space", "A"], ["Shift down, up (manual)", "Q E", "LB RB"], ["Automatic or manual", "G", ""],
+	["Recover car", "R", "Y"], ["Next camera", "C", "Right stick click"], ["Look back", "B", "X"], ["Lights", "L", "D-pad up"], ["Weather and time", "F4", ""], ["Traffic: off to heavy", "T", ""], ["Motion blur", "M", ""], ["MPH or KM/H", "U", ""], ["Telemetry, streaming", "F1  F2", ""], ["Hide HUD, screenshot", "F3  F12", ""]]
 static func controls_table() -> GridContainer:
 	var g := GridContainer.new(); g.columns = 3; g.add_theme_constant_override("h_separation", 34); g.add_theme_constant_override("v_separation", 5)
 	for h in ["", "Keyboard", "Controller"]: g.add_child(UiKit.label(h, 18, UiKit.ACCENT))

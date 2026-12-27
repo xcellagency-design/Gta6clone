@@ -3,7 +3,30 @@ extends TestSuite
 ## meshes, dressing rows, ground cover and the effect nodes. How it looks is judged from screenshots.
 
 func run() -> void:
-	_textures(); _shaders(); _props(); await _cover(); await _fx()
+	_textures(); _shaders(); _props(); _help(); _crowd(); await _cover(); await _fx()
+
+## Every key the game listens to is in the controls list.
+func _help() -> void:
+	var text := " ".join(PauseMenu.HELP.map(func(r): return r[1])); var words := text.replace(",", " ").split(" ", false); var missing := []
+	var named := {"Escape": "Esc", "Up": "arrows", "Down": "arrows", "Left": "arrows", "Right": "arrows"}
+	for a in Settings.ACTIONS:
+		for k in Settings.ACTIONS[a][0]: var n := OS.get_keycode_string(k); if not named.get(n, n) in words: missing.append("%s (%s)" % [a, n])
+	check(missing.is_empty(), "every key is in the controls list, missing %s" % [missing])
+	var pad := PauseMenu.controls_table(); check(pad.get_child_count() == 3 * (PauseMenu.HELP.size() + 1), "controls table has %d rows" % PauseMenu.HELP.size()); pad.free()
+
+## Traffic and pedestrian meshes: size, materials that react to brake lights and wheel roll, body data.
+func _crowd() -> void:
+	for i in PropLibrary.CARS.size():
+		var m := PropLibrary.shared().mesh(PropLibrary.CARS[i]); var d: Array = Traffic.TYPES[i]; var b := m.get_aabb().size; var live := 0
+		for s in m.get_surface_count(): if TrafficView._material(m.surface_get_material(s), i, d): live += 1
+		check(absf(b.z - d[0]) < 0.15 and absf(b.y - d[2]) < 0.15 and live == 5, "%s is %.2f x %.2f m, %d live materials" % [PropLibrary.CARS[i], b.z, b.y, live])
+	for i in Pedestrians.MODELS:
+		var tri := []; var ok := true
+		for tail in ["", "_far"]:
+			var s: Node = load("res://assets/people/person%d%s.glb" % [i, tail]).instantiate(); var m: Mesh = s.find_children("*", "MeshInstance3D", true, false)[0].mesh; var a := m.surface_get_arrays(0); var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]; tri.append(a[Mesh.ARRAY_INDEX].size() / 3)
+			for q in uv: if absf(q.x - roundf(q.x)) > 0.01 or absf(q.y - roundf(q.y)) > 0.01 or q.x > 9.01 or q.y > 7.01 or q.y < -0.01: ok = false
+			s.free()
+		check(ok and tri[1] < tri[0] * 0.3, "person%d: %d triangles, %d far away, clean limb data" % [i, tri[0], tri[1]])
 
 func _textures() -> void:
 	var sizes := []; var ok := true
