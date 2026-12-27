@@ -1,0 +1,11 @@
+{
+ "schema": 1,
+ "default": "street",
+ "presets": {
+  "arcade": {"name": "Accessible arcade", "grip": 1.22, "abs": 1.0, "tc": 0.9, "stability": 0.85, "steer_assist": 0.55, "steer_speed": 3.4, "falloff_add": 0.08},
+  "street": {"name": "Balanced street", "grip": 1.08, "abs": 1.0, "tc": 0.55, "stability": 0.45, "steer_assist": 0.45, "steer_speed": 3.0, "falloff_add": 0.04},
+  "performance": {"name": "Performance", "grip": 1.10, "abs": 0.8, "tc": 0.3, "stability": 0.2, "steer_assist": 0.3, "steer_speed": 3.2, "falloff_add": 0.02},
+  "simulation": {"name": "Simulation", "grip": 1.0, "abs": 0.0, "tc": 0.0, "stability": 0.0, "steer_assist": 0.0, "steer_speed": 2.6, "falloff_add": 0.0},
+  "drift": {"name": "Drift", "grip": 1.02, "rear_grip": 0.88, "abs": 0.6, "tc": 0.0, "stability": 0.12, "steer_assist": 0.8, "steer_speed": 4.2, "falloff_add": 0.08, "max_steer_deg": 48}
+ }
+}

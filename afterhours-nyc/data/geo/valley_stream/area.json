@@ -1,0 +1,10 @@
+{
+ "id": "valley_stream",
+ "name": "Valley Stream, North Central Avenue",
+ "bbox_wgs84": [-73.7115, 40.6595, -73.6945, 40.6735],
+ "fetch_margin_deg": 0.002,
+ "seed": 11580,
+ "cell_size_m": 128,
+ "attribution": "\u00a9 OpenStreetMap contributors, Overture Maps Foundation (ODbL 1.0). Building heights: Microsoft (ODbL). Elevation: USGS 3DEP (public domain).",
+ "spawns": {}
+}

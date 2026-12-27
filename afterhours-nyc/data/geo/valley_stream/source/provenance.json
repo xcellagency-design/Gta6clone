@@ -1,0 +1,101 @@
+{
+ "area": "valley_stream",
+ "fetched_bbox": [
+  -73.7135,
+  40.6575,
+  -73.69250000000001,
+  40.6755
+ ],
+ "layers": {
+  "buildings": {
+   "accessed": "2026-12-27",
+   "features": 5412,
+   "provider": "Overture Maps Foundation",
+   "release": "2026-12-16.0",
+   "theme": "buildings",
+   "type": "building",
+   "upstream_datasets": {
+    "Microsoft ML Buildings": 3815,
+    "OpenStreetMap": 5335
+   }
+  },
+  "dem": {
+   "accessed": "2026-12-27",
+   "max_m": 10.892940521240234,
+   "min_m": 0.018549077212810516,
+   "provider": "USGS 3D Elevation Program",
+   "resolution": "1/3 arc-second (~10 m)",
+   "shape": [
+    194,
+    227
+   ],
+   "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/current/n41w074/USGS_13_n41w074.tif",
+   "vertical_datum": "NAVD88 metres"
+  },
+  "infrastructure": {
+   "accessed": "2026-12-27",
+   "features": 895,
+   "provider": "Overture Maps Foundation",
+   "release": "2026-12-16.0",
+   "theme": "base",
+   "type": "infrastructure",
+   "upstream_datasets": {
+    "OpenStreetMap": 895
+   }
+  },
+  "land_use": {
+   "accessed": "2026-12-27",
+   "features": 63,
+   "provider": "Overture Maps Foundation",
+   "release": "2026-12-16.0",
+   "theme": "base",
+   "type": "land_use",
+   "upstream_datasets": {
+    "OpenStreetMap": 63
+   }
+  },
+  "places": {
+   "accessed": "2026-12-27",
+   "features": 1913,
+   "provider": "Overture Maps Foundation",
+   "release": "2026-12-16.0",
+   "theme": "places",
+   "type": "place",
+   "upstream_datasets": {
+    "AllThePlaces": 21,
+    "BrightQuery": 1242,
+    "DAC": 6,
+    "Foursquare": 158,
+    "Microsoft": 203,
+    "Overture": 1913,
+    "Overture-signals": 1066,
+    "PinMeTo": 12,
+    "Uberall": 12,
+    "meta": 668
+   }
+  },
+  "segments": {
+   "accessed": "2026-12-27",
+   "features": 1216,
+   "provider": "Overture Maps Foundation",
+   "release": "2026-12-16.0",
+   "theme": "transportation",
+   "type": "segment",
+   "upstream_datasets": {
+    "OpenStreetMap": 2127,
+    "TomTom": 34
+   }
+  },
+  "water": {
+   "accessed": "2026-12-27",
+   "features": 30,
+   "provider": "Overture Maps Foundation",
+   "release": "2026-12-16.0",
+   "theme": "base",
+   "type": "water",
+   "upstream_datasets": {
+    "OpenStreetMap": 30
+   }
+  }
+ }
+}

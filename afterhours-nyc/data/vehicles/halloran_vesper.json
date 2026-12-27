@@ -1,0 +1,40 @@
+{
+ "schema": 1,
+ "id": "halloran_vesper",
+ "name": "Halloran Vesper 2.6",
+ "maker": "Halloran (fictional)",
+ "category": "tuner_coupe",
+ "mesh": "res://assets/vehicles/vesper.glb",
+ "wheel_mesh": "res://assets/vehicles/wheel_split5.glb",
+ "mass_kg": 1340,
+ "com": [0.0, 0.47, 0.05],
+ "inertia_scale": [1.0, 1.05, 1.15],
+ "body_size": [1.78, 0.78, 4.36],
+ "wheels": {
+  "front_z": 1.30, "rear_z": -1.27, "half_track": 0.76, "radius": 0.325, "inertia": 1.1
+ },
+ "suspension": {
+  "rest_length": 0.34, "travel": 0.19,
+  "front": {"spring": 36000, "bump": 2700, "rebound": 4300, "arb": 13000},
+  "rear": {"spring": 33000, "bump": 2500, "rebound": 4000, "arb": 7000}
+ },
+ "tires": {
+  "front": {"mu": 1.06, "peak_slip": 0.105, "peak_angle_deg": 7.5, "falloff": 0.86, "load_sensitivity": 0.12},
+  "rear": {"mu": 1.10, "peak_slip": 0.105, "peak_angle_deg": 7.0, "falloff": 0.88, "load_sensitivity": 0.12},
+  "relaxation_m": 0.28, "rolling_resistance": 0.013
+ },
+ "engine": {
+  "type": "combustion", "idle_rpm": 850, "redline_rpm": 7200, "limiter_rpm": 7350, "inertia": 0.16,
+  "torque_curve": [[600, 120], [1500, 178], [2500, 215], [3500, 242], [4500, 262], [5500, 266], [6300, 252], [7200, 214], [7600, 120]],
+  "friction_nm": [18, 0.0065],
+  "turbo": {"gain": 0.0, "spool_rpm": 2800, "spool_time": 0.6}
+ },
+ "drivetrain": {
+  "layout": "rwd", "front_split": 0.0, "gears": [3.45, 2.05, 1.42, 1.08, 0.86, 0.69], "reverse": 3.3, "final_drive": 3.92,
+  "efficiency": 0.88, "shift_time": 0.18, "clutch_nm": 520,
+  "diff": {"preload_nm": 60, "power_lock": 0.35, "coast_lock": 0.2}
+ },
+ "brakes": {"max_nm": 5200, "front_bias": 0.64, "handbrake_nm": 2600},
+ "steering": {"max_deg": 35, "ackermann": 0.5},
+ "aero": {"cd_a": 0.66, "cl_front": 0.05, "cl_rear": 0.12}
+}

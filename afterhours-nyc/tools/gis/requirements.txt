@@ -1,0 +1,9 @@
+numpy>=2.0
+pyarrow>=18
+requests>=2.32
+shapely>=2.0
+pyproj>=3.6
+rasterio>=1.4
+mapbox-earcut>=1.0
+zstandard>=0.22
+pillow>=10

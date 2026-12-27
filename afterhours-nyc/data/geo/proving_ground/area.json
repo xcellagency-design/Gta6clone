@@ -1,0 +1,35 @@
+{
+ "id": "proving_ground",
+ "name": "Proving Ground",
+ "crs": "local",
+ "bbox_local": [
+  -880,
+  -90,
+  880,
+  330
+ ],
+ "margin_m": 120,
+ "seed": 4242,
+ "cell_size_m": 128,
+ "terrain_smooth": 1,
+ "lot_fill": 0,
+ "tree_density": 0.35,
+ "attribution": "Original synthetic test track",
+ "spawns": {
+  "default": {
+   "x": -640,
+   "z": 3.6,
+   "yaw_deg": 90
+  },
+  "slope": {
+   "x": 520,
+   "z": 246.4,
+   "yaw_deg": -90
+  },
+  "skidpad": {
+   "x": 420,
+   "z": 115,
+   "yaw_deg": 0
+  }
+ }
+}

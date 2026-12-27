@@ -1,0 +1,8 @@
+.godot/
+builds/*
+!builds/.gdignore
+__pycache__/
+*.pyc
+.venv/
+android/
+/addons/.tmp/

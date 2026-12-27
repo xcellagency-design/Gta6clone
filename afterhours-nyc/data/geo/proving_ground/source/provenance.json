@@ -1,0 +1,9 @@
+{
+ "area": "proving_ground",
+ "layers": {
+  "all": {
+   "provider": "synthetic, original work",
+   "generator": "tools/world_builder/make_proving_ground.py"
+  }
+ }
+}
