@@ -5,6 +5,7 @@ extends TestSuite
 func run() -> void:
 	match args[0] if args.size() else "controls":
 		"controls": await _controls()
+		"cost": await _cost()
 		"race": await _race(args[1], int(args[2]) if args.size() > 2 else 0)
 
 func _key(k: Key, down: bool) -> void:
@@ -30,6 +31,20 @@ func _controls() -> void:
 	c.global_position += Vector3.DOWN * 40.0; await ticks(90); check(c.global_position.y > d.streamer.ground_height(c.global_position.x, c.global_position.z) - 1.0, "a car below the world is recovered")
 	var g := c.drive.auto; _key(KEY_G, true); await ticks(2); _key(KEY_G, false); await ticks(2); check(c.drive.auto != g, "G toggles the gearbox")
 
+## CPU time per 120 Hz tick for the whole headless scene, by number of driven cars.
+func _cost() -> void:
+	Engine.max_fps = 0; var d := _open("valley_stream", "free"); d.input.enabled = false; d.input.car = null; await ticks(120); var csv := "cars,us_per_tick\n"; var base := 0.0
+	for n in [1, 2, 4, 8]:
+		while d.rivals.size() < n - 1: var i := d.rivals.size() + 1; var t := d.free_spawn(); t.origin -= t.basis.z * 7.0 * i; d.rivals.append(d.spawn(t, VehicleSpec.load_spec("halloran_vesper"), "street"))
+		await ticks(60); var cars: Array = [d.player] + d.rivals
+		for c in cars: c.throttle = 0.35
+		var t0 := Time.get_ticks_usec(); await ticks(960); var us := (Time.get_ticks_usec() - t0) / 960.0; csv += "%d,%.0f\n" % [n, us]; if n == 1: base = us
+		print("  RACE cost with %d cars: %.2f ms per tick" % [n, us / 1000.0])
+		for c in cars: c.throttle = 0.0; c.recover()
+		if n == 8: check(us < 8333.0, "eight cars fit in one 120 Hz tick on this CPU (%.0f us)" % us)
+	var out := OS.get_environment("BENCH_OUT")
+	if out: var f := FileAccess.open(out.path_join("physics_cost.csv"), FileAccess.WRITE); if f: f.store_string(csv)
+
 func _race(id: String, laps: int) -> void:
 	var def: Dictionary = Session.races().filter(func(r): return r.id == id)[0]; Session.store.data = SaveStore.fresh(); var cash: int = Session.store.data.cash
 	var d := _open(def.area, id, def.get("sky", "after_rain")); var r := d.race; if not check(r != null, "race loads"): return
@@ -39,6 +54,7 @@ func _race(id: String, laps: int) -> void:
 	var got := []; r.finished.connect(func(x: Dictionary) -> void: got.append(x))
 	await ticks(240); var crept := 0.0
 	for e in r.entrants: crept = maxf(crept, absf(e.car.speed))
+	check(r.entrants[0].place == r.entrants.size(), "player starts last and is shown last (%d)" % r.entrants[0].place)
 	check(r.state == Race.GRID and crept < 0.2, "cars hold on the grid")
 	var t := 0; var top := 0.0; var low := INF
 	while got.is_empty() and t < 120 * 330:

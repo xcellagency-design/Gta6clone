@@ -415,7 +415,9 @@ def build(area_file, cell=None, out=None, quiet=False):
         if len(d) > 1: P = np.array([e["g"].interpolate(x).coords[0] for x in d]); gr.append(np.abs(np.diff(T.h(P[:, 0], P[:, 1])))/8)
     rep["checks"] = {"graph_components_main": sorted(comp, reverse=True)[:6], "max_road_grade_pct": round(float(max(g_.max() for g_ in gr))*100, 2) if gr else 0, "ground_area_gap_m2": round(fullbox.area - shapely.union_all([R[k].intersection(fullbox) for k in ("road", "park", "curb", "walk", "drive", "grass", "water")]+[BU.intersection(fullbox)]).area, 2)}
     (out/"manifest.json").write_text(json.dumps({"id": A.cfg["id"], "name": A.cfg["name"], "cell": cell, "bounds": [round(v, 2) for v in A.bbox], "full": [round(v, 2) for v in A.full], "terrain": {"x0": T.x0, "z0": T.z0, "step": TILE, "nx": T.g.shape[1], "nz": T.g.shape[0]}, "spawns": A.cfg.get("spawns", {}), "cells": man, "attribution": A.cfg.get("attribution", "")}, separators=(",", ":")))
-    (A.dir/"report.json").write_text(json.dumps(rep, indent=1, sort_keys=True)+"\n"); log("done", json.dumps(rep["checks"])); return rep
+    ck = rep["checks"]; bad = [m for ok, m in ((len(ck["graph_components_main"]) == 1, "road network is split"), (ck["max_road_grade_pct"] <= 12, "road steeper than 12 %"), (ck["ground_area_gap_m2"] <= 25, "gaps in the ground")) if not ok]
+    if bad: raise SystemExit("world build rejected: "+"; ".join(bad)+" "+json.dumps(ck))
+    ((Path(out) if out else A.dir)/"report.json").write_text(json.dumps(rep, indent=1, sort_keys=True)+"\n"); log("done", json.dumps(rep["checks"])); return rep
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("area", type=Path); ap.add_argument("--cell", type=int); ap.add_argument("--out", type=Path); a = ap.parse_args(); build(a.area, a.cell, a.out)

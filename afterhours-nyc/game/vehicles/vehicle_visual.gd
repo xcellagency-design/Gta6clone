@@ -46,11 +46,26 @@ func setup(c: VehicleController, look: Dictionary, player := true) -> void:
 		if w.side < 0: b.rotation.y = PI
 		var spin := Node3D.new(); hub.add_child(spin); _wheels.append(spin)
 	apply_look(look)
-	for sx in [-1.0, 1.0]:
-		var s := SpotLight3D.new(); s.position = Vector3(sx * 0.62, 1.15, 2.3); s.rotation_degrees = Vector3(-6.0, 180.0 + sx * 2.0, 0); s.spot_range = 95.0; s.spot_angle = 46.0; s.spot_angle_attenuation = 2.4; s.spot_attenuation = 1.0; s.light_color = Color(1.0, 0.94, 0.86); s.light_energy = 85.0; s.light_specular = 0.35; s.light_volumetric_fog_energy = 0.35; s.shadow_enabled = player and sx > 0; s.visible = false
-		add_child(s); _beams.append(s)
-		if not player: break
+	# one lamp per car. The player's carries a dipped-beam pattern (projectors need shadows on)
+	var s := SpotLight3D.new(); s.position = Vector3(0, 1.0, 2.3); s.rotation_degrees = Vector3(-6.0, 180.0, 0); s.spot_range = 95.0; s.spot_angle = 48.0; s.spot_angle_attenuation = 1.4; s.spot_attenuation = 0.5
+	s.light_color = Color(1.0, 0.94, 0.86); s.light_energy = 58.0 if player else 9.0; s.light_specular = 0.35; s.light_volumetric_fog_energy = 0.35; s.shadow_enabled = player; s.visible = false
+	if player: s.light_projector = _dipped_beam()
+	add_child(s); _beams.append(s)
 	_tail_light = OmniLight3D.new(); _tail_light.position = Vector3(0, 0.55, -2.95); _tail_light.light_color = Color(1.0, 0.05, 0.03); _tail_light.omni_range = 4.5; _tail_light.light_energy = 0.0; add_child(_tail_light)
+
+## Dipped-beam pattern: bright below a soft cut-off just under the horizon, two lobes, faint above, so
+## a pale car or wall ahead is not blown out by light meant for the road.
+static var _beam_tex: ImageTexture
+static func _dipped_beam() -> ImageTexture:
+	if _beam_tex: return _beam_tex
+	var n := 128; var img := Image.create(n, n, false, Image.FORMAT_RGB8)
+	for y in n:
+		for x in n:
+			var u := (x + 0.5) / n * 2.0 - 1.0; var v := (y + 0.5) / n * 2.0 - 1.0  # v down
+			var below := smoothstep(-0.10, 0.02, v); var lobes := maxf(exp(-pow((u - 0.17) / 0.34, 2.0)), exp(-pow((u + 0.17) / 0.34, 2.0)))
+			var near := 1.0 - 0.75 * smoothstep(0.08, 0.7, v)  # ease off on the road right at the bumper
+			var k := lerpf(0.05, 0.25 + 0.75 * lobes, below) * near; img.set_pixel(x, y, Color(k, k, k))
+	_beam_tex = ImageTexture.create_from_image(img); return _beam_tex
 
 func _skin(n: Node) -> void:
 	if n is MeshInstance3D:

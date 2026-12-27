@@ -8,7 +8,7 @@ const SHOTS := {
 	"spawn_night": {}, "spawn_day": {"sky": "overcast"}, "spawn_clear": {"sky": "day"},
 	"drive_night": {"drive": 4.0}, "drive_rain": {"sky": "night_rain", "drive": 3.0}, "dusk": {"sky": "dusk", "drive": 2.5},
 	"proving": {"area": "proving_ground", "sky": "day", "drive": 3.0}, "proving_night": {"area": "proving_ground", "drive": 3.0},
-	"race": {"race": "central_run", "wait": 0.4}, "race_go": {"race": "central_run", "wait": 8.0},
+	"race": {"race": "central_run", "wait": 0.4}, "race_go": {"race": "central_run", "wait": 8.0}, "race_mid": {"race": "central_run", "wait": 26.0, "auto": true}, "race_day": {"race": "sunrise_loop", "sky": "day", "wait": 20.0, "auto": true},
 	"orbit_front": {"cam": "orbit", "yaw": 0.55, "hud": false}, "orbit_rear": {"cam": "orbit", "yaw": 3.75, "hud": false}, "orbit_day": {"cam": "orbit", "yaw": 0.55, "sky": "overcast", "hud": false}, "orbit_rear_day": {"cam": "orbit", "yaw": 3.75, "sky": "overcast", "hud": false},
 	"cockpit": {"cam": "cockpit", "sky": "overcast"}, "hood": {"cam": "hood"},
 	"merrick": {"street": "West Merrick Road", "near": [150, 90]}, "merrick_day": {"street": "West Merrick Road", "near": [150, 90], "sky": "overcast"},
@@ -50,6 +50,7 @@ func _shoot(n: String, s: Dictionary) -> void:
 	if s.has("drive"):
 		var h := d.streamer.graph.nearest(Vector2(d.player.global_position.x, d.player.global_position.z)); if h: d.player.throttle = 1.0
 		await _ticks(int(s.drive * 120)); d.player.throttle = 0.6
+	if s.has("auto"): var ai := AiDriver.new(); ai.car = d.player; ai.line = d.race.line; ai.index = d.race.entrants[0].index; ai.skill = 0.97; ai.others = d.race.entrants.map(func(e): return e.car); d.race.add_child(ai); ai.active = true
 	if s.has("wait"): await _ticks(int(s.wait * 120))
 	if s.has("aerial"): d.camera.set_process(false); d.camera.global_position = d.player.global_position + Vector3(70, 95, 150); d.camera.look_at(d.player.global_position + Vector3(0, 0, -60)); d.camera.fov = 55; d.camera.set_physics_process(false)
 	get_viewport().disable_3d = false; await _frames(5); await _save(n); d.queue_free(); await _frames(2)

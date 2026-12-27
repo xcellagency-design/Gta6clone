@@ -22,7 +22,7 @@ func _ready() -> void:
 	side = VBoxContainer.new(); m.add_child(side); side.add_child(UiKit.label("AFTERHOURS", 66, UiKit.TEXT, "SemiBold")); var sub := UiKit.label("New York City", 26, UiKit.ACCENT); side.add_child(sub)
 	var gap := Control.new(); gap.custom_minimum_size.y = 24; side.add_child(gap)
 	var sc := ScrollContainer.new(); sc.size_flags_vertical = Control.SIZE_EXPAND_FILL; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; side.add_child(sc); page = VBoxContainer.new(); page.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sc.add_child(page)
-	var ver := UiKit.label("Prototype %s   Map data © OpenStreetMap contributors, Overture Maps Foundation" % ProjectSettings.get_setting("application/config/version"), 16, UiKit.DIM); side.add_child(ver)
+	var ver := UiKit.label("Prototype %s\nMap data © OpenStreetMap contributors,\nOverture Maps Foundation" % ProjectSettings.get_setting("application/config/version"), 16, UiKit.DIM); side.add_child(ver)
 	home()
 
 func _room() -> void:

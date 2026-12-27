@@ -24,7 +24,7 @@ func setup(c: VehicleController, s: WorldStreamer) -> void:
 	var tl := VBoxContainer.new(); tl.position = Vector2(40, 30); tl.add_theme_constant_override("separation", -4); root.add_child(tl); tl.add_child(_race_big); tl.add_child(_race_l); tl.add_child(_race_time)
 	for l: Label in [_tele, _stream]:
 		l.add_theme_font_override("font", ThemeDB.fallback_font); l.add_theme_font_size_override("font_size", 14); l.add_theme_stylebox_override("normal", UiKit.box(Color(UiKit.INK, 0.82), UiKit.LINE, 14)); l.visible = false; root.add_child(l)
-	_tele.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); _tele.offset_left = -400; _tele.offset_right = -24; _tele.offset_top = 24
+	_tele.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); _tele.offset_left = -440; _tele.offset_right = -24; _tele.offset_top = 24
 	_stream.position = Vector2(40, 190)
 	for l: Label in [_street, _note, _center, _race_big, _race_l, _race_time, _wrong]: l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7)); l.add_theme_constant_override("shadow_offset_y", 2); l.add_theme_constant_override("shadow_offset_x", 0)
 	Events.notify.connect(func(t: String, sec: float) -> void: _note.text = t; _note_t = sec)

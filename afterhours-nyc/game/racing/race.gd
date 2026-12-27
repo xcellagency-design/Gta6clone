@@ -85,7 +85,8 @@ func _physics_process(dt: float) -> void:
 
 func _track(e: Entrant) -> void:
 	var p := Vector2(e.car.global_position.x, e.car.global_position.z); e.index = line.closest(p, e.index)
-	if e.finish_time >= 0.0 or state == GRID: return
+	if e.finish_time >= 0.0: return
+	if state == GRID: e.progress = -(gates[0][0] as Vector2).distance_to(p) / 400.0; return
 	var g: Array = gates[e.gate]; var rel: Vector2 = p - g[0]; var along: float = rel.dot(g[1]); var side := absf(rel.dot(Vector2(-g[1].y, g[1].x)))
 	if along > 0.0 and along < 14.0 and side < g[2] + 4.0:
 		e.gate += 1
@@ -94,8 +95,8 @@ func _track(e: Entrant) -> void:
 			e.gate = 0; e.lap += 1
 			if e.lap >= laps: _finish(e)
 		if e == entrants[0]: _show_gates()
-	var gate_i: int = gates[e.gate][3] if e.gate < gates.size() else 0; var dist: float = (gates[e.gate][0] as Vector2).distance_to(p)
-	e.progress = e.lap * gates.size() + e.gate - clampf(dist / 400.0, 0.0, 0.99) + (0.0 * gate_i)
+	var dist: float = (gates[e.gate][0] as Vector2).distance_to(p)
+	e.progress = e.lap * gates.size() + e.gate - clampf(dist / 400.0, 0.0, 0.99)
 
 func _finish(e: Entrant) -> void:
 	e.finish_time = clock; e.progress = 1e6 - clock
